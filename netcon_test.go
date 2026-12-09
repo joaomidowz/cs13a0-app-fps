@@ -67,7 +67,8 @@ func runFake(t *testing.T, f *fakeCS2) (float64, float64, error, []string) {
 	f.commands = make(chan string, 16)
 	go f.serve(t, l)
 	port := l.Addr().(*net.TCPAddr).Port
-	c, err := dialGameConsole(context.Background(), port, 2*time.Second, func() bool { return true })
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	c, err := dialGameConsole(context.Background(), func() []string { return []string{addr} }, 2*time.Second, func() bool { return true })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +130,8 @@ func TestDialGivesUpWhenGameCloses(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := time.Now()
-	_, err = dialGameConsole(context.Background(), port, time.Minute, func() bool { return false })
+	addrs := func() []string { return []string{fmt.Sprintf("127.0.0.1:%d", port)} }
+	_, err = dialGameConsole(context.Background(), addrs, time.Minute, func() bool { return false })
 	if err == nil || time.Since(start) > 5*time.Second {
 		t.Fatalf("err=%v after %v", err, time.Since(start))
 	}
@@ -155,5 +157,44 @@ func TestConsolePortSkipsBusyPort(t *testing.T) {
 	}
 	if second == first {
 		t.Fatalf("picked busy port %d again", first)
+	}
+}
+
+func TestConsoleAddrsPrefersWhereTheGameListens(t *testing.T) {
+	got := consoleAddrs([]tcpListener{{"10.0.0.7", 27015}, {"192.168.0.33", 2121}}, 2121)
+	if len(got) < 3 || got[0] != "192.168.0.33:2121" || got[1] != "127.0.0.1:2121" || got[2] != "[::1]:2121" {
+		t.Fatalf("addrs = %q", got)
+	}
+	for _, a := range got {
+		if strings.Contains(a, "27015") {
+			t.Fatalf("unrelated listener port leaked: %q", got)
+		}
+	}
+	if got := consoleAddrs([]tcpListener{{"0.0.0.0", 2121}}, 2121); got[0] != "127.0.0.1:2121" {
+		t.Fatalf("wildcard listener should map to loopback first: %q", got)
+	}
+}
+
+func TestDialFindsConsoleOnSecondAddress(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go func() {
+		if c, err := l.Accept(); err == nil {
+			defer c.Close()
+			time.Sleep(200 * time.Millisecond)
+		}
+	}()
+	dead, _ := freePort()
+	addrs := func() []string { return []string{fmt.Sprintf("127.0.0.1:%d", dead), l.Addr().String()} }
+	c, err := dialGameConsole(context.Background(), addrs, 3*time.Second, func() bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.close()
+	if c.addr != l.Addr().String() {
+		t.Fatalf("connected to %s", c.addr)
 	}
 }

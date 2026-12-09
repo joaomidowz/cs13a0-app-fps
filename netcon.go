@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +19,7 @@ import (
 // foco de janela nem de teclado, então funciona igual em qualquer PC.
 type gameConsole struct {
 	conn  net.Conn
+	addr  string // onde conectou (vai para o app.log)
 	sendM sync.Mutex
 	lines chan string
 
@@ -60,16 +62,67 @@ func consolePort() (int, error) {
 	return 0, errors.New("nenhuma porta livre entre 2121 e 2140")
 }
 
-// dialGameConsole tenta conectar até o CS2 abrir a porta (ela abre alguns segundos depois do processo).
-func dialGameConsole(ctx context.Context, port int, wait time.Duration, alive func() bool) (*gameConsole, error) {
+// tcpListener é uma porta TCP aberta para escuta por um processo.
+type tcpListener struct {
+	IP   string
+	Port int
+}
+
+// consoleAddrs monta os endereços onde tentar o console do CS2. A engine abre a porta no IP de
+// rede do PC (não necessariamente em 127.0.0.1), então vale, nesta ordem: onde o próprio CS2 está
+// escutando, o endereço local (IPv4 e IPv6) e os IPs das placas de rede.
+func consoleAddrs(listeners []tcpListener, port int) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(ip string) {
+		a := net.JoinHostPort(ip, strconv.Itoa(port))
+		if !seen[a] {
+			seen[a] = true
+			out = append(out, a)
+		}
+	}
+	for _, l := range listeners {
+		if l.Port != port {
+			continue
+		}
+		if l.IP == "0.0.0.0" || l.IP == "::" {
+			add("127.0.0.1")
+		} else {
+			add(l.IP)
+		}
+	}
+	add("127.0.0.1")
+	add("::1")
+	ifaces, _ := net.Interfaces()
+	for _, ifc := range ifaces {
+		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addrs, _ := ifc.Addrs()
+		for _, a := range addrs {
+			if ipn, ok := a.(*net.IPNet); ok && !ipn.IP.IsLinkLocalUnicast() {
+				add(ipn.IP.String())
+			}
+		}
+	}
+	return out
+}
+
+// dialGameConsole tenta conectar até o CS2 abrir a porta (ela abre alguns segundos depois do
+// processo). "addrs" é chamada a cada tentativa, porque o lugar onde o jogo escuta pode mudar.
+func dialGameConsole(ctx context.Context, addrs func() []string, wait time.Duration, alive func() bool) (*gameConsole, error) {
 	deadline := time.Now().Add(wait)
+	var lastErr error
 	for {
-		d := net.Dialer{Timeout: 2 * time.Second}
-		conn, err := d.DialContext(ctx, "tcp", fmt.Sprintf("127.0.0.1:%d", port))
-		if err == nil {
-			c := &gameConsole{conn: conn, lines: make(chan string, 8192)}
-			go c.read()
-			return c, nil
+		for _, addr := range addrs() {
+			d := net.Dialer{Timeout: 500 * time.Millisecond}
+			conn, err := d.DialContext(ctx, "tcp", addr)
+			if err == nil {
+				c := &gameConsole{conn: conn, addr: addr, lines: make(chan string, 8192)}
+				go c.read()
+				return c, nil
+			}
+			lastErr = err
 		}
 		switch {
 		case ctx.Err() != nil:
@@ -77,7 +130,7 @@ func dialGameConsole(ctx context.Context, port int, wait time.Duration, alive fu
 		case !alive():
 			return nil, errors.New("o CS2 fechou antes de abrir o console")
 		case time.Now().After(deadline):
-			return nil, fmt.Errorf("o console do CS2 não abriu na porta %d: %w", port, err)
+			return nil, fmt.Errorf("o console do CS2 não abriu: %v", lastErr)
 		}
 		select {
 		case <-ctx.Done():

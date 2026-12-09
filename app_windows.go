@@ -479,7 +479,16 @@ func logCommandLine(p *proc, what string) string {
 // lê o resultado. Se a porta não abrir, cai para o modo manual (a pessoa abre o mapa).
 func (a *App) driveBenchmark(ctx context.Context, env gameEnv, p *proc, port int, note func(string)) (avg, p1 float64, ok bool, err error) {
 	note("Esperando o CS2 abrir…")
-	con, err := dialGameConsole(ctx, port, 3*time.Minute, func() bool { return !p.exited(0) })
+	var lastLog time.Time
+	addrs := func() []string {
+		ls := tcpListeners(p.pid)
+		if time.Since(lastLog) > 15*time.Second {
+			lastLog = time.Now()
+			log.Printf("portas abertas pelo CS2 (pid %d): %v; console esperado na %d", p.pid, ls, port)
+		}
+		return consoleAddrs(ls, port)
+	}
+	con, err := dialGameConsole(ctx, addrs, 3*time.Minute, func() bool { return !p.exited(0) })
 	if err != nil {
 		if ctx.Err() != nil {
 			return 0, 0, false, errors.New("cancelado")
@@ -487,7 +496,7 @@ func (a *App) driveBenchmark(ctx context.Context, env gameEnv, p *proc, port int
 		log.Printf("console do CS2 pela porta %d: %v", port, err)
 		return a.waitManualBenchmark(ctx, env, p, note)
 	}
-	log.Printf("conectado ao console do CS2 na porta %d", port)
+	log.Printf("conectado ao console do CS2 em %s", con.addr)
 	defer func() {
 		_ = os.WriteFile(filepath.Join(appDataDir(), "ultimo-console.log"), []byte(con.text()), 0o644)
 		_ = con.send("quit") // fecha o jogo do jeito normal

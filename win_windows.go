@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -25,6 +26,7 @@ var (
 	procGlobalMemoryStatusEx = kernel32.NewProc("GlobalMemoryStatusEx")
 	procGetDpiForSystem      = user32.NewProc("GetDpiForSystem")
 	procGetSystemMetrics     = user32.NewProc("GetSystemMetrics")
+	procGetExtendedTcpTable  = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")
 )
 
 // hiddenCmd roda um programa de linha de comando (powercfg, taskkill) sem piscar janela preta.
@@ -192,6 +194,41 @@ func (p *proc) stop(grace time.Duration) {
 		_ = windows.TerminateProcess(p.h, 1)
 		p.exited(10 * time.Second)
 	}
+}
+
+// tcpListeners lista as portas TCP (IPv4) que o processo abriu para escuta. Serve para achar onde
+// o console do CS2 está, e para o diagnóstico dizer se ele abriu alguma porta.
+func tcpListeners(pid uint32) []tcpListener {
+	const afInet, tcpTableOwnerPidListener = 2, 3
+	type row struct{ State, LocalAddr, LocalPort, RemoteAddr, RemotePort, Pid uint32 }
+	var size uint32
+	procGetExtendedTcpTable.Call(0, uintptr(unsafe.Pointer(&size)), 0, afInet, tcpTableOwnerPidListener, 0)
+	if size == 0 {
+		return nil
+	}
+	buf := make([]byte, size+4096) // folga: a tabela pode crescer entre as duas chamadas
+	size = uint32(len(buf))
+	if r, _, _ := procGetExtendedTcpTable.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)), 0, afInet, tcpTableOwnerPidListener, 0); r != 0 {
+		return nil
+	}
+	n := *(*uint32)(unsafe.Pointer(&buf[0]))
+	rowSize := unsafe.Sizeof(row{})
+	var out []tcpListener
+	for i := uintptr(0); i < uintptr(n); i++ {
+		off := 4 + i*rowSize
+		if off+rowSize > uintptr(len(buf)) {
+			break
+		}
+		r := (*row)(unsafe.Pointer(&buf[off]))
+		if r.Pid != pid {
+			continue
+		}
+		// Endereço e porta vêm na ordem de bytes da rede.
+		ip := net.IPv4(byte(r.LocalAddr), byte(r.LocalAddr>>8), byte(r.LocalAddr>>16), byte(r.LocalAddr>>24))
+		port := int(r.LocalPort&0xff)<<8 | int(r.LocalPort>>8&0xff)
+		out = append(out, tcpListener{IP: ip.String(), Port: port})
+	}
+	return out
 }
 
 // ---------- registro (sempre HKEY_CURRENT_USER: não precisa de administrador) ----------

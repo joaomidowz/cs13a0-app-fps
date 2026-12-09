@@ -6,6 +6,11 @@
 
 Para o benchmark, inscreva-se antes no mapa [CS2 FPS BENCHMARK DUST2](https://steamcommunity.com/sharedfiles/filedetails/?id=3240880604) e abra o CS2 uma vez para ele baixar.
 
+## Novidades da v0.2.2
+
+- Corrige "O app não conseguiu falar com o console do CS2": a engine abre o console no IP de rede do PC, não só em 127.0.0.1. Agora o app pergunta ao Windows onde o CS2 está escutando e conecta lá (e também tenta os IPs das placas de rede).
+- O app.log registra as portas que o CS2 abriu e em qual endereço o app conectou.
+
 ## Novidades da v0.2.1
 
 - Corrige o benchmark parado em "Esperando o CS2 abrir…": o console do CS2 agora usa uma porta baixa (2121), como os outros programas que conversam com o jogo.
