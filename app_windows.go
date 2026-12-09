@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -215,6 +216,7 @@ func (a *App) playSession(env gameEnv, t tweakSet) {
 		return
 	}
 	defer p.close()
+	logCommandLine(p, "CS2 aberto pela Steam (FPS+)")
 	if t.Prio {
 		if err := p.setHighPriority(); err != nil {
 			a.notify("Não deu para pôr o CS2 em prioridade alta: "+err.Error(), true)
@@ -380,23 +382,35 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 	_ = os.Remove(env.ConsoleLog + ".old")
 	_ = os.Rename(env.ConsoleLog, env.ConsoleLog+".old")
 
-	port, err := freePort()
+	port, err := consolePort()
 	if err != nil {
 		return 0, 0, fmt.Errorf("não deu para reservar a porta do console: %w", err)
 	}
-	note("Abrindo o CS2…")
 	// -netconport abre o console do jogo numa porta local: o app manda o comando do mapa e lê o
 	// resultado por ela, sem simular teclado. -condebug grava o mesmo console em arquivo (reserva).
-	if err := launchCS2(env, "-condebug", "-netconport", strconv.Itoa(port), "+fps_max", "0"); err != nil {
+	args := []string{"-condebug", "-netconport", strconv.Itoa(port), "+fps_max", "0"}
+	note("Abrindo o CS2…")
+	if err := launchCS2(env, args...); err != nil {
 		return 0, 0, fmt.Errorf("não deu para abrir a Steam: %w", err)
 	}
-	pid, err := waitProcess(ctx, "cs2.exe", 5*time.Minute)
+	p, err := waitGame(ctx, 5*time.Minute)
 	if err != nil {
 		return 0, 0, err
 	}
-	p, err := openProc(pid)
-	if err != nil {
-		return 0, 0, fmt.Errorf("não deu para acompanhar o CS2: %w", err)
+	// A Steam pode abrir o jogo sem repassar as opções do app; sem elas não tem como falar com o
+	// console. Nesse caso o app fecha e reabre o CS2 direto pelo executável, com as opções.
+	if cl := logCommandLine(p, "CS2 aberto pela Steam"); cl != "" && !strings.Contains(cl, "-netconport") {
+		note("A Steam abriu o CS2 sem as opções do app. Reabrindo o jogo…")
+		p.stop(0)
+		p.close()
+		time.Sleep(5 * time.Second)
+		if err := launchCS2Direct(env, args...); err != nil {
+			return 0, 0, fmt.Errorf("não deu para abrir o CS2: %w", err)
+		}
+		if p, err = waitGame(ctx, 3*time.Minute); err != nil {
+			return 0, 0, err
+		}
+		logCommandLine(p, "CS2 aberto direto")
 	}
 	if sc.Boost {
 		_ = p.setHighPriority()
@@ -405,7 +419,7 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 	avg, p1, ok, runErr := a.driveBenchmark(ctx, env, p, port, note)
 
 	note("Fechando o CS2…")
-	p.stop()
+	p.stop(15 * time.Second)
 	p.close()
 	if !ok {
 		if b, err := os.ReadFile(env.ConsoleLog); err == nil {
@@ -426,6 +440,39 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 	}
 	saveDiagnostics(env, sc.Name, runErr)
 	return 0, 0, fmt.Errorf("%v. Detalhes no botão Diagnóstico", runErr)
+}
+
+// waitGame espera o cs2.exe aparecer e ficar de pé. Espera uns segundos e procura de novo, porque
+// o jogo pode se reabrir pela Steam logo no começo (aí o processo que vale é o novo).
+func waitGame(ctx context.Context, timeout time.Duration) (*proc, error) {
+	if _, err := waitProcess(ctx, "cs2.exe", timeout); err != nil {
+		return nil, err
+	}
+	select {
+	case <-ctx.Done():
+		return nil, errors.New("cancelado")
+	case <-time.After(8 * time.Second):
+	}
+	pid, err := waitProcess(ctx, "cs2.exe", time.Minute)
+	if err != nil {
+		return nil, err
+	}
+	p, err := openProc(pid)
+	if err != nil {
+		return nil, fmt.Errorf("não deu para acompanhar o CS2: %w", err)
+	}
+	return p, nil
+}
+
+// logCommandLine registra no app.log com que opções o CS2 abriu (vazio se não deu para ler).
+func logCommandLine(p *proc, what string) string {
+	cl, err := p.commandLine()
+	if err != nil {
+		log.Printf("%s: não deu para ler a linha de comando (%v)", what, err)
+		return ""
+	}
+	log.Printf("%s (pid %d): %s", what, p.pid, cl)
+	return cl
 }
 
 // driveBenchmark conversa com o console do CS2 pela porta local: espera o menu, entra no mapa e

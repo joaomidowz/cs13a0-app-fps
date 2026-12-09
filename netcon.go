@@ -43,6 +43,23 @@ func freePort() (int, error) {
 	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
+// consolePort escolhe uma porta baixa e livre para o console do CS2. Os programas que já conversam
+// com o CS2 assim usam portas como 2020 e 2121; portas altas (acima de 32767) podem não funcionar.
+func consolePort() (int, error) {
+	for p := 2121; p <= 2140; p++ {
+		addr := fmt.Sprintf("127.0.0.1:%d", p)
+		if c, err := net.DialTimeout("tcp", addr, 300*time.Millisecond); err == nil {
+			c.Close() // já tem alguém escutando nela
+			continue
+		}
+		if l, err := net.Listen("tcp", addr); err == nil {
+			l.Close()
+			return p, nil
+		}
+	}
+	return 0, errors.New("nenhuma porta livre entre 2121 e 2140")
+}
+
 // dialGameConsole tenta conectar até o CS2 abrir a porta (ela abre alguns segundos depois do processo).
 func dialGameConsole(ctx context.Context, port int, wait time.Duration, alive func() bool) (*gameConsole, error) {
 	deadline := time.Now().Add(wait)

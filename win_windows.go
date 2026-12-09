@@ -170,9 +170,21 @@ func (p *proc) exited(wait time.Duration) bool {
 	return err == nil && ev == windows.WAIT_OBJECT_0
 }
 
-// stop espera o CS2 fechar; se não fechar, pede (como clicar no X) e, em último caso, encerra à força.
-func (p *proc) stop() {
-	if p.exited(15 * time.Second) { // talvez já esteja fechando (comando quit)
+// commandLine devolve a linha de comando com que o processo foi aberto (para conferir se a Steam
+// repassou as opções do app).
+func (p *proc) commandLine() (string, error) {
+	buf := make([]byte, 64<<10)
+	var n uint32
+	if err := windows.NtQueryInformationProcess(p.h, windows.ProcessCommandLineInformation, unsafe.Pointer(&buf[0]), uint32(len(buf)), &n); err != nil {
+		return "", err
+	}
+	return (*windows.NTUnicodeString)(unsafe.Pointer(&buf[0])).String(), nil
+}
+
+// stop espera até "grace" o CS2 fechar sozinho (comando quit); se não fechar, pede (como clicar
+// no X) e, em último caso, encerra à força.
+func (p *proc) stop(grace time.Duration) {
+	if p.exited(grace) {
 		return
 	}
 	_ = hiddenCmd("taskkill", "/PID", strconv.Itoa(int(p.pid))).Run()

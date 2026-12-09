@@ -92,6 +92,19 @@ func launchCS2(e gameEnv, args ...string) error {
 	return cmd.Process.Release()
 }
 
+// launchCS2Direct abre o cs2.exe direto, com a Steam já aberta. É a reserva para quando a Steam
+// abre o jogo sem repassar as opções do app. As variáveis SteamAppId/SteamGameId dizem ao jogo
+// que ele pertence à Steam em execução, sem ele precisar reabrir por ela.
+func launchCS2Direct(e gameEnv, args ...string) error {
+	cmd := exec.Command(e.CS2Exe, append([]string{"-steam"}, args...)...)
+	cmd.Dir = filepath.Dir(e.CS2Exe)
+	cmd.Env = append(os.Environ(), "SteamAppId="+cs2AppID, "SteamGameId="+cs2AppID)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
 // ---------- plano de energia ----------
 
 var guidRe = regexp.MustCompile(`[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}`)

@@ -134,3 +134,26 @@ func TestDialGivesUpWhenGameCloses(t *testing.T) {
 		t.Fatalf("err=%v after %v", err, time.Since(start))
 	}
 }
+
+func TestConsolePortSkipsBusyPort(t *testing.T) {
+	first, err := consolePort()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first < 2121 || first > 2140 {
+		t.Fatalf("port %d out of range", first)
+	}
+	// Ocupa a porta escolhida: a próxima escolha tem que ser outra.
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", first))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	second, err := consolePort()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second == first {
+		t.Fatalf("picked busy port %d again", first)
+	}
+}
