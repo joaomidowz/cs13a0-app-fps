@@ -39,6 +39,13 @@ type Status struct {
 	Last       *BenchSummary `json:"last"`
 	System     SystemInfo    `json:"system"`
 	Notices    []Notice      `json:"notices"`
+	Always     *AlwaysInfo   `json:"always"`
+}
+
+// AlwaysInfo descreve o modo "Sempre ativo" ligado.
+type AlwaysInfo struct {
+	Since  string   `json:"since"`
+	Tweaks []string `json:"tweaks"`
 }
 
 type App struct {
@@ -51,6 +58,7 @@ type App struct {
 	bench       BenchState
 	last        *BenchSummary
 	notices     []Notice
+	always      *AlwaysInfo
 	ctx         context.Context
 	stop        context.CancelFunc // cancela tudo quando a janela fecha
 	benchCancel context.CancelFunc
@@ -70,7 +78,9 @@ func (a *App) notify(text string, isErr bool) {
 }
 
 func (a *App) startup() {
-	if undone, err := restoreBoost(); err != nil {
+	if st, ok := persistentState(); ok {
+		a.always = &AlwaysInfo{Since: st.Since, Tweaks: st.Tweaks} // fica ligado: não é sobra de sessão
+	} else if undone, err := restoreBoost(); err != nil {
 		a.notify("Erro ao desfazer ajustes da última sessão: "+err.Error(), true)
 	} else if undone {
 		a.notify("Os ajustes de uma sessão que não terminou direito foram desfeitos.", false)
@@ -89,6 +99,9 @@ func (a *App) shutdown() {
 	select {
 	case <-done:
 	case <-time.After(45 * time.Second):
+	}
+	if _, on := persistentState(); on {
+		return // o modo Sempre ativo continua valendo com o app fechado
 	}
 	if _, err := restoreBoost(); err != nil {
 		log.Println("restore no fechamento:", err)
@@ -140,7 +153,7 @@ func (a *App) Status() Status {
 	s := Status{
 		Steam: a.env.SteamExe != "", CS2: a.env.CS2Exe != "", CS2Running: running, VideoFile: a.env.VideoFile != "",
 		Problem: a.envProblem, Session: a.session, SessionMsg: a.sessionMsg,
-		Bench: a.bench, Last: a.last, System: a.sys, Notices: a.notices,
+		Bench: a.bench, Last: a.last, System: a.sys, Notices: a.notices, Always: a.always,
 	}
 	s.Bench.Steps = append([]BenchStep(nil), a.bench.Steps...)
 	a.notices = nil
@@ -151,6 +164,9 @@ func (a *App) Play(ids []string) error {
 	t := parseTweaks(ids)
 	a.mu.Lock()
 	switch {
+	case a.always != nil:
+		a.mu.Unlock()
+		return errors.New("O modo Sempre ativo está ligado: é só abrir o CS2 por onde quiser.")
 	case a.session != "" || a.bench.Running:
 		a.mu.Unlock()
 		return errors.New("Já tem uma sessão ou um benchmark rodando.")
@@ -240,6 +256,9 @@ func (a *App) BenchStart(runs int) error {
 	}
 	a.mu.Lock()
 	switch {
+	case a.always != nil:
+		a.mu.Unlock()
+		return errors.New("Desligue o modo Sempre ativo antes do benchmark, para o cenário Atual ser o PC sem ajustes.")
 	case a.session != "" || a.bench.Running:
 		a.mu.Unlock()
 		return errors.New("Já tem uma sessão ou um benchmark rodando.")
@@ -386,37 +405,32 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 	if err != nil {
 		return 0, 0, fmt.Errorf("não deu para reservar a porta do console: %w", err)
 	}
-	// -netconport abre o console do jogo numa porta local: o app manda o comando do mapa e lê o
-	// resultado por ela, sem simular teclado. -condebug grava o mesmo console em arquivo (reserva).
-	args := []string{"-condebug", "-netconport", strconv.Itoa(port), "+fps_max", "0"}
-	note("Abrindo o CS2…")
-	if err := launchCS2(env, args...); err != nil {
-		return 0, 0, fmt.Errorf("não deu para abrir a Steam: %w", err)
-	}
-	p, err := waitGame(ctx, 5*time.Minute)
-	if err != nil {
-		return 0, 0, err
-	}
-	// A Steam pode abrir o jogo sem repassar as opções do app; sem elas não tem como falar com o
-	// console. Nesse caso o app fecha e reabre o CS2 direto pelo executável, com as opções.
-	if cl := logCommandLine(p, "CS2 aberto pela Steam"); cl != "" && !strings.Contains(cl, "-netconport") {
-		note("A Steam abriu o CS2 sem as opções do app. Reabrindo o jogo…")
+
+	var p *proc
+	var avg, p1 float64
+	var ok bool
+	var runErr error
+	for attempt := 0; ; attempt++ {
+		mode := consoleMode()
+		if p, err = a.launchBenchGame(ctx, env, benchArgs(port, mode), note); err != nil {
+			return 0, 0, err
+		}
+		if sc.Boost {
+			_ = p.setHighPriority()
+		}
+		avg, p1, ok, runErr = a.driveBenchmark(ctx, env, p, port, mode, note)
+		if !errors.Is(runErr, errNoConsolePort) || attempt > 0 {
+			break
+		}
+		// O CS2 não abriu a porta do console. Reabre em modo offline (-insecure), que é como os
+		// programas que usam essa porta abrem o jogo. Sem VAC nesta abertura, o que não faz falta
+		// num mapa offline; a próxima vez que o CS2 abrir normal, está tudo como antes.
+		setConsoleMode("insecure")
+		note("O CS2 não abriu o console. Reabrindo em modo offline (-insecure)…")
 		p.stop(0)
 		p.close()
 		time.Sleep(5 * time.Second)
-		if err := launchCS2Direct(env, args...); err != nil {
-			return 0, 0, fmt.Errorf("não deu para abrir o CS2: %w", err)
-		}
-		if p, err = waitGame(ctx, 3*time.Minute); err != nil {
-			return 0, 0, err
-		}
-		logCommandLine(p, "CS2 aberto direto")
 	}
-	if sc.Boost {
-		_ = p.setHighPriority()
-	}
-
-	avg, p1, ok, runErr := a.driveBenchmark(ctx, env, p, port, note)
 
 	note("Fechando o CS2…")
 	p.stop(15 * time.Second)
@@ -440,6 +454,58 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 	}
 	saveDiagnostics(env, sc.Name, runErr)
 	return 0, 0, fmt.Errorf("%v. Detalhes no botão Diagnóstico", runErr)
+}
+
+// benchArgs monta as opções do CS2 para o benchmark. -netconport abre o console do jogo numa porta
+// local, por onde o app manda o comando do mapa e lê o resultado; -condebug grava o mesmo console
+// em arquivo (reserva para o modo manual).
+func benchArgs(port int, mode string) []string {
+	args := []string{"-condebug", "-netconport", strconv.Itoa(port), "+fps_max", "0"}
+	if mode == "insecure" {
+		args = append(args, "-insecure")
+	}
+	return args
+}
+
+// consoleMode lembra o que funcionou para abrir o console do CS2 neste PC: "" (normal),
+// "insecure" (só com -insecure) ou "off" (não abriu: vai direto para o modo manual).
+func consoleMode() string {
+	b, _ := os.ReadFile(filepath.Join(appDataDir(), "console-mode-v3.txt"))
+	return strings.TrimSpace(string(b))
+}
+
+func setConsoleMode(mode string) {
+	log.Printf("modo do console do CS2: %q", mode)
+	_ = os.WriteFile(filepath.Join(appDataDir(), "console-mode-v3.txt"), []byte(mode), 0o644)
+}
+
+var errNoConsolePort = errors.New("o CS2 não abriu a porta do console")
+
+// launchBenchGame abre o CS2 pela Steam com as opções e confere se elas chegaram; se a Steam não
+// repassou, fecha e reabre direto pelo executável do jogo.
+func (a *App) launchBenchGame(ctx context.Context, env gameEnv, args []string, note func(string)) (*proc, error) {
+	note("Abrindo o CS2…")
+	if err := launchCS2(env, args...); err != nil {
+		return nil, fmt.Errorf("não deu para abrir a Steam: %w", err)
+	}
+	p, err := waitGame(ctx, 5*time.Minute)
+	if err != nil {
+		return nil, err
+	}
+	if cl := logCommandLine(p, "CS2 aberto pela Steam"); cl != "" && !strings.Contains(cl, "-netconport") {
+		note("A Steam abriu o CS2 sem as opções do app. Reabrindo o jogo…")
+		p.stop(0)
+		p.close()
+		time.Sleep(5 * time.Second)
+		if err := launchCS2Direct(env, args...); err != nil {
+			return nil, fmt.Errorf("não deu para abrir o CS2: %w", err)
+		}
+		if p, err = waitGame(ctx, 3*time.Minute); err != nil {
+			return nil, err
+		}
+		logCommandLine(p, "CS2 aberto direto")
+	}
+	return p, nil
 }
 
 // waitGame espera o cs2.exe aparecer e ficar de pé. Espera uns segundos e procura de novo, porque
@@ -477,23 +543,40 @@ func logCommandLine(p *proc, what string) string {
 
 // driveBenchmark conversa com o console do CS2 pela porta local: espera o menu, entra no mapa e
 // lê o resultado. Se a porta não abrir, cai para o modo manual (a pessoa abre o mapa).
-func (a *App) driveBenchmark(ctx context.Context, env gameEnv, p *proc, port int, note func(string)) (avg, p1 float64, ok bool, err error) {
+func (a *App) driveBenchmark(ctx context.Context, env gameEnv, p *proc, port int, mode string, note func(string)) (avg, p1 float64, ok bool, err error) {
+	if mode == "off" {
+		return a.waitManualBenchmark(ctx, env, p, note)
+	}
 	note("Esperando o CS2 abrir…")
 	var lastLog time.Time
+	sawPort := false // o CS2 chegou a abrir a porta? (diferencia "não abriu" de "bloqueado")
 	addrs := func() []string {
 		ls := tcpListeners(p.pid)
+		for _, l := range ls {
+			if l.Port == port {
+				sawPort = true
+			}
+		}
 		if time.Since(lastLog) > 15*time.Second {
 			lastLog = time.Now()
 			log.Printf("portas abertas pelo CS2 (pid %d): %v; console esperado na %d", p.pid, ls, port)
 		}
 		return consoleAddrs(ls, port)
 	}
-	con, err := dialGameConsole(ctx, addrs, 3*time.Minute, func() bool { return !p.exited(0) })
+	con, err := dialGameConsole(ctx, addrs, 90*time.Second, func() bool { return !p.exited(0) })
 	if err != nil {
 		if ctx.Err() != nil {
 			return 0, 0, false, errors.New("cancelado")
 		}
-		log.Printf("console do CS2 pela porta %d: %v", port, err)
+		log.Printf("console do CS2 pela porta %d (modo %q, porta vista: %v): %v", port, mode, sawPort, err)
+		switch {
+		case !sawPort && mode == "":
+			return 0, 0, false, errNoConsolePort // quem chamou reabre com -insecure
+		case !sawPort:
+			setConsoleMode("off") // nem com -insecure: próximos testes vão direto para o manual
+		default:
+			note("O Windows bloqueou a conexão com o CS2 (firewall?).")
+		}
 		return a.waitManualBenchmark(ctx, env, p, note)
 	}
 	log.Printf("conectado ao console do CS2 em %s", con.addr)
@@ -546,6 +629,84 @@ func (a *App) OpenResults() error {
 	dir := resultsDir()
 	_ = os.MkdirAll(dir, 0o755)
 	return shellOpen(dir)
+}
+
+// ActivateAlways liga o modo "Sempre ativo": aplica os ajustes que não tocam no jogo (plano de
+// energia, Game Bar, GPU e vídeo) e deixa assim até a pessoa desligar. Prioridade alta e FPS sem
+// limite ficam de fora, porque precisariam mexer no processo ou na abertura do CS2.
+func (a *App) ActivateAlways(ids []string) error {
+	t := parseTweaks(ids)
+	t.Prio, t.FPS = false, false
+	if t.count() == 0 {
+		return errors.New("Ligue pelo menos um ajuste (prioridade alta e FPS sem limite não valem neste modo).")
+	}
+	a.mu.Lock()
+	switch {
+	case a.session != "" || a.bench.Running:
+		a.mu.Unlock()
+		return errors.New("Já tem uma sessão ou um benchmark rodando.")
+	case a.envProblem != "":
+		p := a.envProblem
+		a.mu.Unlock()
+		return errors.New(p)
+	}
+	env := a.env
+	a.mu.Unlock()
+
+	prev, wasOn := persistentState()
+	if _, running := findProcess("cs2.exe"); running && (t.Video || (wasOn && prev.VideoFile != "")) {
+		return errors.New("Feche o CS2 antes: o jogo só lê a configuração de vídeo quando abre.")
+	}
+	if wasOn {
+		if _, err := restoreBoost(); err != nil { // trocar os ajustes: volta ao normal e aplica de novo
+			a.notify("Erro ao desfazer os ajustes anteriores: "+err.Error(), true)
+		}
+	}
+	warnings, err := applyBoost(t, env)
+	for _, w := range warnings {
+		a.notify(w, true)
+	}
+	if err != nil {
+		_, _ = restoreBoost()
+		return err
+	}
+	st, _ := loadState()
+	st.Persistent, st.Since, st.Tweaks = true, time.Now().Format("02/01/2006 15:04"), t.ids()
+	if err := saveState(st); err != nil {
+		_, _ = restoreBoost()
+		return fmt.Errorf("não deu para salvar o modo Sempre ativo: %w", err)
+	}
+	a.mu.Lock()
+	a.always = &AlwaysInfo{Since: st.Since, Tweaks: st.Tweaks}
+	a.mu.Unlock()
+	log.Printf("Sempre ativo ligado: %v", st.Tweaks)
+	a.notify("Sempre ativo ligado. Abra o CS2 por onde quiser: Steam, FACEIT ou GC.", false)
+	go a.refreshSystem()
+	return nil
+}
+
+// DeactivateAlways desliga o modo "Sempre ativo" e devolve o PC ao normal.
+func (a *App) DeactivateAlways() error {
+	st, on := persistentState()
+	if !on {
+		a.mu.Lock()
+		a.always = nil
+		a.mu.Unlock()
+		return nil
+	}
+	if _, running := findProcess("cs2.exe"); running && st.VideoFile != "" {
+		return errors.New("Feche o CS2 antes de desligar: senão o jogo grava o vídeo competitivo de novo quando fechar.")
+	}
+	if _, err := restoreBoost(); err != nil {
+		a.notify("Erro ao desfazer ajustes: "+err.Error(), true)
+	}
+	a.mu.Lock()
+	a.always = nil
+	a.mu.Unlock()
+	log.Println("Sempre ativo desligado")
+	a.notify("Sempre ativo desligado. Windows e vídeo de volta ao normal.", false)
+	go a.refreshSystem()
+	return nil
 }
 
 func (a *App) OpenLogs() error { return shellOpen(appDataDir()) }

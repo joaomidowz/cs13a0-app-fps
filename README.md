@@ -28,7 +28,10 @@
 - FPS sem limite (`fps_max 0`)
 - Vídeo competitivo, opcional: sombras e efeitos no mínimo, sombras dinâmicas em "Todas"
 
-Dá para escolher um perfil pronto (Equilibrado, Desempenho, Competitivo) ou ligar ajuste por ajuste.
+Dá para escolher um perfil pronto (Equilibrado, Desempenho, Competitivo) ou ligar ajuste por ajuste, em dois modos:
+
+- **Abrir pelo app**: o app abre o CS2 com o boost e desfaz tudo quando o jogo fecha.
+- **Sempre ativo** (para FACEIT, GC e Steam): liga uma vez e os ajustes ficam até você desligar. Abra o CS2 por onde quiser; não precisa deixar o app aberto.
 
 **Benchmark**: mede de verdade quanto os ajustes rendem no seu PC. O app roda o mapa [CS2 FPS BENCHMARK DUST2](https://steamcommunity.com/sharedfiles/filedetails/?id=3240880604) em 3 cenários (do jeito que está, com o boost, e com o boost + vídeo competitivo) e compara a média de FPS e o 1% low. Ele abre o CS2, entra no mapa e fecha o jogo sozinho. O relatório fica em `Documentos\CS13A0 Client`.
 
@@ -45,9 +48,15 @@ Dá para escolher um perfil pronto (Equilibrado, Desempenho, Competitivo) ou lig
 
 O app não injeta nada no CS2, não lê e não altera a memória do jogo. Ele só usa recursos oficiais:
 
-- opções de inicialização da Steam (`+fps_max`, `-condebug`, `-netconport`);
+- opções de inicialização da Steam (`+fps_max`; no benchmark offline também `-condebug`, `-netconport` e, se precisar, `-insecure`);
 - configurações do Windows da sua própria conta (não pede administrador);
 - o arquivo de vídeo do CS2 (`cs2_video.txt`), com backup antes de qualquer mudança.
+
+## FACEIT e Gamers Club
+
+Use o modo **Sempre ativo**. Nele o app não toca no jogo: nada de prioridade alta, nada de opções de inicialização e nenhum acesso ao processo do CS2. Ficam só as configurações do Windows da sua conta (plano de energia, Game Bar, GPU preferida) e o arquivo de vídeo do CS2, que o próprio jogo grava. Ligue o modo com o CS2 fechado e depois abra o anti-cheat e o jogo normalmente.
+
+Não rode o **benchmark** com o anti-cheat da FACEIT ou da GC aberto: ele é offline e usa a porta de console do jogo (e, se precisar, o modo `-insecure`, que desliga o VAC só naquela abertura).
 
 ## O que muda no PC e como volta
 

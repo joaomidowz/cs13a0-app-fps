@@ -61,6 +61,8 @@ func main() {
 		"app_openResults":  app.OpenResults,
 		"app_openWorkshop": app.OpenWorkshop,
 		"app_openLogs":     app.OpenLogs,
+		"app_alwaysOn":     app.ActivateAlways,
+		"app_alwaysOff":    app.DeactivateAlways,
 	}
 	for name, fn := range bindings {
 		if err := w.Bind(name, fn); err != nil {

@@ -42,6 +42,24 @@ func saveState(s savedState) error {
 	return os.WriteFile(stateFile(), b, 0o644)
 }
 
+func loadState() (savedState, bool) {
+	b, err := os.ReadFile(stateFile())
+	if err != nil {
+		return savedState{}, false
+	}
+	var st savedState
+	if json.Unmarshal(b, &st) != nil {
+		return savedState{}, false
+	}
+	return st, true
+}
+
+// persistentState devolve o estado do modo "Sempre ativo", se ele estiver ligado.
+func persistentState() (savedState, bool) {
+	st, ok := loadState()
+	return st, ok && st.Persistent
+}
+
 // applyBoost guarda como o PC está e só então aplica os ajustes. O que já tiver sido aplicado
 // fica registrado no state.json e restoreBoost desfaz, mesmo depois de um travamento.
 func applyBoost(t tweakSet, e gameEnv) (warnings []string, err error) {

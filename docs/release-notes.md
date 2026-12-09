@@ -6,6 +6,11 @@
 
 Para o benchmark, inscreva-se antes no mapa [CS2 FPS BENCHMARK DUST2](https://steamcommunity.com/sharedfiles/filedetails/?id=3240880604) e abra o CS2 uma vez para ele baixar.
 
+## Novidades da v0.3.0
+
+- **Modo Sempre ativo** (tela FPS+): liga os ajustes uma vez e eles valem para o CS2 aberto por qualquer lugar (Steam, FACEIT, GC), até você desligar. Não precisa deixar o app aberto. Neste modo o app não toca no jogo: sem prioridade alta e sem opções de inicialização, só configurações do Windows da sua conta e o arquivo de vídeo.
+- Benchmark: se o CS2 não abrir a porta do console, o app reabre o jogo em modo offline (`-insecure`, só no mapa de benchmark) e lembra o que funcionou no seu PC. Se nem assim abrir, os próximos testes vão direto para o modo manual, sem esperar.
+
 ## Novidades da v0.2.2
 
 - Corrige "O app não conseguiu falar com o console do CS2": a engine abre o console no IP de rede do PC, não só em 127.0.0.1. Agora o app pergunta ao Windows onde o CS2 está escutando e conecta lá (e também tenta os IPs das placas de rede).

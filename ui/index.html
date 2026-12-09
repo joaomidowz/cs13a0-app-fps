@@ -98,6 +98,17 @@ h1 em{font-style:normal;color:var(--lime)}
 .chip{font-family:var(--label);font-weight:800;font-size:11px;letter-spacing:.2em;padding:10px 14px;border:1px solid var(--line2);color:var(--muted);text-transform:uppercase}
 .chip:hover{color:var(--text)}
 .chip.on{border-color:var(--lime);color:var(--lime);background:var(--lime-a)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.mode{text-align:left;padding:14px 16px;border:1px solid var(--line2);background:var(--panel);transition:border-color .15s,background .15s}
+.mode:hover{border-color:var(--muted)}
+.mode b{display:flex;align-items:center;gap:8px;font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.mode .d{display:block;color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.45}
+[hidden]{display:none !important}
+.mode.on{border-color:var(--lime);background:var(--lime-a)}
+.mode.on b{color:var(--lime)}
+.mode.on .d{color:var(--muted)}
+.mode .tag{padding:2px 6px;font-size:9px}
+.toggle:disabled{opacity:.3;cursor:not-allowed}
 .toggle{width:38px;height:20px;border-radius:20px;background:var(--line2);position:relative;flex:none;transition:background .15s}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
 .toggle.on{background:rgba(200,255,50,.25);box-shadow:inset 0 0 0 1px var(--lime)}
@@ -288,6 +299,11 @@ footer span{display:flex;align-items:center;gap:7px}
 
       <div class="cols">
         <div>
+          <div class="micro muted" style="margin-bottom:10px">Modo</div>
+          <div class="modes" id="modes">
+            <button class="mode" data-m="launch"><b>Abrir pelo app</b><span class="d">O app abre o CS2 com o boost e desfaz tudo quando o jogo fecha.</span></button>
+            <button class="mode" data-m="always"><b>Sempre ativo <span class="tag lime" id="always-tag" hidden>LIGADO</span></b><span class="d">Para FACEIT, GC e Steam: liga uma vez e abre o CS2 por onde quiser. Não toca no jogo.</span></button>
+          </div>
           <div class="micro muted" style="margin-bottom:10px">Perfil</div>
           <div class="chips" id="profiles">
             <button class="chip" data-p="eq">Equilibrado</button>
@@ -441,7 +457,7 @@ footer span{display:flex;align-items:center;gap:7px}
 
   <footer>
     <span id="foot-state"><span class="dot on"></span>Pronto</span>
-    <span class="sp">cs13a0 client · v0.2.2</span>
+    <span class="sp">cs13a0 client · v0.3.0</span>
   </footer>
 </div>
 
@@ -465,6 +481,8 @@ const api = typeof window.app_status === 'function' ? {
   openResults: () => window.app_openResults(),
   openWorkshop: () => window.app_openWorkshop(),
   openLogs: () => window.app_openLogs(),
+  alwaysOn: t => window.app_alwaysOn(t),
+  alwaysOff: () => window.app_alwaysOff(),
 } : mockApi();
 
 // ---------- avisos ----------
@@ -515,17 +533,43 @@ const TWEAKS = [
 ];
 const on = new Set(store.get('cs13a0.tweaks', ['power', 'dvr', 'gpu', 'prio', 'fps']));
 let profile = store.get('cs13a0.profile', 'perf');
+let mode = store.get('cs13a0.mode', 'launch'); // 'launch' (abrir pelo app) ou 'always' (sempre ativo)
 let S = null; // último status recebido
+// No Sempre ativo o app não toca no jogo: prioridade e FPS sem limite precisariam mexer no processo
+// ou na abertura do CS2, então ficam de fora.
+const LAUNCH_ONLY = ['prio', 'fps'];
+const alwaysIds = () => [...on].filter(id => !LAUNCH_ONLY.includes(id));
+
+function renderModes() {
+  $$('#modes .mode').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('#always-tag').hidden = !(S && S.always);
+}
+$('#modes').addEventListener('click', e => {
+  const b = e.target.closest('.mode');
+  if (!b) return;
+  mode = b.dataset.m;
+  store.set('cs13a0.mode', mode);
+  renderModes();
+  renderTweaks();
+});
 
 function renderTweaks() {
   const noVideo = S && S.cs2 && !S.videoFile;
-  $('#tweaks').innerHTML = TWEAKS.map(t => `
+  const active = S && S.always; // Sempre ativo ligado: mostra o que está valendo, travado
+  $('#tweaks').innerHTML = TWEAKS.map(t => {
+    const launchOnly = mode === 'always' && LAUNCH_ONLY.includes(t.id);
+    const isOn = active ? active.tweaks.includes(t.id) : on.has(t.id) && !launchOnly;
+    let desc = t.desc, warn = false;
+    if (launchOnly) desc = 'Só no modo Abrir pelo app: mexe no processo ou na abertura do jogo.';
+    else if (mode === 'always' && t.id === 'video') desc = 'Sombras e efeitos no mínimo, sombras dinâmicas em "Todas". Volta ao seu vídeo quando você desligar o Sempre ativo.';
+    else if (t.id === 'video' && noVideo) { desc = 'Abra o CS2 uma vez e mude qualquer opção de vídeo para o app achar sua configuração.'; warn = true; }
+    return `
     <div class="row">
-      <div class="grow"><div class="name">${t.name}</div>
-        <div class="desc ${t.id === 'video' && noVideo ? 'warn' : ''}">${t.id === 'video' && noVideo ? 'Abra o CS2 uma vez e mude qualquer opção de vídeo para o app achar sua configuração.' : t.desc}</div></div>
+      <div class="grow"><div class="name">${t.name}</div><div class="desc ${warn ? 'warn' : ''}">${desc}</div></div>
       <span class="rev">REVERSÍVEL</span>
-      <button class="toggle ${on.has(t.id) ? 'on' : ''}" data-t="${t.id}" aria-label="${t.name}"></button>
-    </div>`).join('');
+      <button class="toggle ${isOn ? 'on' : ''}" data-t="${t.id}" aria-label="${t.name}" ${launchOnly || active ? 'disabled' : ''}></button>
+    </div>`;
+  }).join('');
   $$('#profiles .chip').forEach(c => c.classList.toggle('on', c.dataset.p === profile));
   renderPlay();
 }
@@ -539,7 +583,7 @@ function setProfile(p) {
 }
 $('#tweaks').addEventListener('click', e => {
   const t = e.target.closest('.toggle');
-  if (!t) return;
+  if (!t || t.disabled) return;
   on.has(t.dataset.t) ? on.delete(t.dataset.t) : on.add(t.dataset.t);
   profile = '';
   store.set('cs13a0.tweaks', [...on]);
@@ -548,11 +592,27 @@ $('#tweaks').addEventListener('click', e => {
 });
 chipGroup('#profiles', c => setProfile(c.dataset.p));
 
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function renderPlay() {
   const s = S;
-  let title = 'Jogar CS2 com boost', sub = `${on.size} ajuste${on.size === 1 ? '' : 's'} ativo${on.size === 1 ? '' : 's'} · desfaz ao fechar`;
+  let title = 'Jogar CS2 com boost', sub = `${plural(on.size, 'ajuste')} · desfaz ao fechar`;
   let disabled = false, alert = '', info = false, playing = false, arrow = '→';
-  if (!s) { disabled = true; sub = 'carregando…'; }
+  if (mode === 'always') {
+    const n = alwaysIds().length;
+    title = 'Ativar sempre'; sub = `${plural(n, 'ajuste')} · Steam, FACEIT e GC`;
+    if (!s) { disabled = true; sub = 'carregando…'; }
+    else if (s.always) {
+      title = 'Desligar Sempre ativo'; sub = 'volta o Windows e o vídeo ao normal'; playing = true; arrow = '■';
+      alert = `Ligado desde ${s.always.since}. Abra o CS2 por onde quiser (Steam, FACEIT, GC); não precisa deixar o app aberto. O plano Desempenho Máximo gasta mais energia enquanto estiver ligado.`;
+      info = true;
+    }
+    else if (s.problem) { disabled = true; alert = s.problem; }
+    else if (s.session || s.bench.running) { disabled = true; sub = 'espere a sessão ou o benchmark terminar'; }
+    else if (s.cs2Running && on.has('video')) { disabled = true; alert = 'Feche o CS2 para ligar o vídeo competitivo: o jogo só lê essa configuração quando abre.'; }
+    else if (!n) { disabled = true; sub = 'ligue pelo menos um ajuste'; }
+  }
+  else if (!s) { disabled = true; sub = 'carregando…'; }
+  else if (s.always) { disabled = true; alert = 'O modo Sempre ativo está ligado: os ajustes já valem para qualquer jeito de abrir o CS2. Para usar este modo, desligue o Sempre ativo.'; info = true; }
   else if (s.problem) { disabled = true; alert = s.problem; }
   else if (s.session === 'launching') { disabled = true; title = 'Abrindo o CS2…'; sub = s.sessionMsg; arrow = '…'; }
   else if (s.session === 'playing') { disabled = true; playing = true; title = 'Jogando · boost ativo'; sub = 'desfaz sozinho quando o CS2 fechar'; alert = s.sessionMsg; info = true; arrow = '●'; }
@@ -569,7 +629,10 @@ function renderPlay() {
 }
 $('#play').addEventListener('click', async () => {
   $('#play').disabled = true;
-  try { await api.play([...on]); } catch (e) { fail(e); }
+  try {
+    if (mode === 'always') await (S && S.always ? api.alwaysOff() : api.alwaysOn(alwaysIds()));
+    else await api.play([...on]);
+  } catch (e) { fail(e); }
   refresh();
 });
 
@@ -648,7 +711,8 @@ function renderBench() {
   } else {
     run.textContent = b.steps && b.steps.length ? 'Rodar de novo' : 'Rodar benchmark';
     run.className = 'btn primary';
-    if (S && S.problem) alert = S.problem;
+    if (S && S.always) alert = 'Desligue o modo Sempre ativo (tela FPS+) antes: o cenário Atual tem que ser o PC sem ajustes.';
+    else if (S && S.problem) alert = S.problem;
     else if (S && S.session) alert = 'Tem uma sessão de jogo com boost aberta. Feche o CS2 antes do benchmark.';
     else if (S && S.cs2Running) alert = 'Feche o CS2 antes de rodar o benchmark.';
     run.disabled = !S || !!alert;
@@ -704,14 +768,18 @@ function renderChrome() {
   if (s && s.session === 'playing') { fd = 'live'; ft = 'Jogando · boost ativo'; }
   else if (s && s.session === 'launching') { fd = 'live'; ft = 'Abrindo o CS2'; }
   else if (s && s.bench.running) { fd = 'live'; ft = 'Benchmark rodando'; }
+  else if (s && s.always) { fd = 'on'; ft = 'Sempre ativo ligado'; }
   $('#foot-state').innerHTML = `<span class="dot ${fd}"></span>${ft}`;
 }
 
 // ---------- ciclo de atualização ----------
-let lastVideoFlag;
+let lastVideoFlag, lastAlways, sawAlways = false;
 function render(s) {
   S = s;
-  if (s.videoFile !== lastVideoFlag) { lastVideoFlag = s.videoFile; renderTweaks(); }
+  if (s.always && !sawAlways) { sawAlways = true; mode = 'always'; } // abre mostrando o modo ligado
+  const alwaysKey = JSON.stringify(s.always);
+  if (s.videoFile !== lastVideoFlag || alwaysKey !== lastAlways) { lastVideoFlag = s.videoFile; lastAlways = alwaysKey; renderTweaks(); }
+  renderModes();
   renderPlay();
   renderLast();
   renderSpecs();
@@ -723,6 +791,7 @@ async function refresh() {
   try { render(await api.status()); } catch (e) { console.error(e); }
 }
 (async function loop() { await refresh(); setTimeout(loop, 1000); })();
+renderModes();
 renderTweaks();
 renderSpecs();
 renderBench();
@@ -826,7 +895,7 @@ renderClips();
 function mockApi() {
   const st = {
     steam: true, cs2: true, cs2Running: false, videoFile: true, problem: '', session: '', sessionMsg: '',
-    bench: { running: false, steps: [], message: '', summary: null }, last: null, notices: [],
+    bench: { running: false, steps: [], message: '', summary: null }, last: null, notices: [], always: null,
     system: { cpu: 'AMD Ryzen 5 5600 6-Core Processor', gpu: 'NVIDIA GeForce RTX 3060 · driver 566.36', ram: '16 GB', os: 'Windows 11 Pro 24H2', power: 'Equilibrado', resolution: '1920×1080' },
   };
   const notify = (text, error = false) => st.notices.push({ text, error });
@@ -892,6 +961,12 @@ function mockApi() {
     async openResults() { notify('(prévia) Abriria a pasta Documentos\\CS13A0 Client'); },
     async openWorkshop() { notify('(prévia) Abriria o mapa na Oficina da Steam'); },
     async openLogs() { notify('(prévia) Abriria a pasta de diagnóstico'); },
+    async alwaysOn(t) {
+      st.always = { since: new Date().toLocaleString('pt-BR').slice(0, 17), tweaks: t };
+      st.system.power = 'Desempenho Máximo';
+      notify('Sempre ativo ligado. Abra o CS2 por onde quiser: Steam, FACEIT ou GC.');
+    },
+    async alwaysOff() { st.always = null; st.system.power = 'Equilibrado'; notify('Sempre ativo desligado. Windows e vídeo de volta ao normal.'); },
   };
 }
 </script>

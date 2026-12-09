@@ -145,3 +145,10 @@ func TestBenchPlanWithoutVideo(t *testing.T) {
 		t.Fatalf("steps = %+v", steps)
 	}
 }
+
+func TestTweakIDsRoundTrip(t *testing.T) {
+	in := []string{"power", "dvr", "gpu", "video"}
+	if got := parseTweaks(in).ids(); !reflect.DeepEqual(got, in) {
+		t.Fatalf("got %q", got)
+	}
+}
