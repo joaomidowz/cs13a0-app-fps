@@ -1,0 +1,136 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"net"
+	"strings"
+	"testing"
+	"time"
+)
+
+// fakeCS2 imita o console do CS2 pela porta: escreve o boot, e reage ao map_workshop.
+type fakeCS2 struct {
+	ignoreFirstMap   bool // o primeiro map_workshop chega cedo demais e some
+	resultOnlyOnExit bool // o resumo só sai no disconnect
+	noResult         bool
+	commands         chan string
+}
+
+func (f *fakeCS2) serve(t *testing.T, l net.Listener) {
+	conn, err := l.Accept()
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	w := func(s string) { fmt.Fprint(conn, s+"\r\n") }
+	w("[Startup] Loading...")
+	w("[Panorama] main menu ready")
+	sc := bufio.NewScanner(conn)
+	maps := 0
+	for sc.Scan() {
+		cmd := strings.TrimSpace(sc.Text())
+		f.commands <- cmd
+		switch {
+		case strings.HasPrefix(cmd, "map_workshop "):
+			maps++
+			if f.ignoreFirstMap && maps == 1 {
+				continue
+			}
+			w("[Workshop] Mounting addon 3240880604")
+			w("[HostStateManager] OnSwitchLoopModeFinished( game : success )")
+			if !f.resultOnlyOnExit && !f.noResult {
+				w("[VProf] FPS: Avg=300.5, P1=120.2")
+			}
+		case cmd == "disconnect":
+			if f.resultOnlyOnExit {
+				w("[VProf] FPS: Avg=250.0, P1=99.0")
+			}
+		}
+	}
+}
+
+var fastTimings = benchTimings{
+	menuMin: 50 * time.Millisecond, menuQuiet: 50 * time.Millisecond, menuMax: time.Second,
+	loadFirst: 300 * time.Millisecond, loadMax: time.Second,
+	run: 300 * time.Millisecond, afterDisconnect: 500 * time.Millisecond,
+}
+
+func runFake(t *testing.T, f *fakeCS2) (float64, float64, error, []string) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	f.commands = make(chan string, 16)
+	go f.serve(t, l)
+	port := l.Addr().(*net.TCPAddr).Port
+	c, err := dialGameConsole(context.Background(), port, 2*time.Second, func() bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.close()
+	avg, p1, err := runBenchmarkMap(context.Background(), c, func(string) {}, fastTimings)
+	var cmds []string
+	for {
+		select {
+		case cmd := <-f.commands:
+			cmds = append(cmds, cmd)
+			continue
+		default:
+		}
+		break
+	}
+	return avg, p1, err, cmds
+}
+
+func TestNetconBenchmarkHappyPath(t *testing.T) {
+	avg, p1, err, cmds := runFake(t, &fakeCS2{})
+	if err != nil || avg != 300.5 || p1 != 120.2 {
+		t.Fatalf("got %v %v %v", avg, p1, err)
+	}
+	if len(cmds) != 1 || cmds[0] != "map_workshop 3240880604" {
+		t.Fatalf("commands = %q", cmds)
+	}
+}
+
+func TestNetconBenchmarkResendsIgnoredCommand(t *testing.T) {
+	avg, _, err, cmds := runFake(t, &fakeCS2{ignoreFirstMap: true})
+	if err != nil || avg != 300.5 {
+		t.Fatalf("got %v %v", avg, err)
+	}
+	if len(cmds) != 2 {
+		t.Fatalf("expected the map command twice, got %q", cmds)
+	}
+}
+
+func TestNetconBenchmarkResultOnDisconnect(t *testing.T) {
+	avg, p1, err, cmds := runFake(t, &fakeCS2{resultOnlyOnExit: true})
+	if err != nil || avg != 250 || p1 != 99 {
+		t.Fatalf("got %v %v %v", avg, p1, err)
+	}
+	if cmds[len(cmds)-1] != "disconnect" {
+		t.Fatalf("expected a disconnect, got %q", cmds)
+	}
+}
+
+func TestNetconBenchmarkNoResult(t *testing.T) {
+	_, _, err, _ := runFake(t, &fakeCS2{noResult: true})
+	if err == nil {
+		t.Fatal("expected an error when the map never prints a result")
+	}
+}
+
+func TestDialGivesUpWhenGameCloses(t *testing.T) {
+	port, err := freePort()
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	_, err = dialGameConsole(context.Background(), port, time.Minute, func() bool { return false })
+	if err == nil || time.Since(start) > 5*time.Second {
+		t.Fatalf("err=%v after %v", err, time.Since(start))
+	}
+}

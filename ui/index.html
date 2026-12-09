@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS13A0 Client</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080a0c; --bg2:#0b0e11; --panel:#101418; --panel2:#141a1f; --line:#1c2329; --line2:#28313a;
+  --text:#eef1ee; --muted:#8b949b; --dim:#5a636b;
+  --lime:#c8ff32; --lime-a:rgba(200,255,50,.12); --lime-glow:rgba(200,255,50,.35);
+  --green1:#1f9e1a; --green2:#62d22b;
+  --goat:#ff3b5c; --legend:#e2aa2c; --super:#2fd0c0; --live:#ff4040;
+  --display:'Anton',Impact,'Arial Narrow',sans-serif;
+  --label:'Archivo','Segoe UI','Arial',sans-serif;
+  --body:'Inter','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);overflow:hidden;user-select:none}
+/* radar do cs13a0: círculos concêntricos + mira */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+    repeating-radial-gradient(circle at 58% 45%, transparent 0 219px, rgba(200,255,50,.04) 220px, transparent 221px 440px),
+    linear-gradient(to right, transparent calc(58% - .5px), rgba(200,255,50,.04) 58%, transparent calc(58% + .5px)),
+    radial-gradient(ellipse at 58% 30%, rgba(98,210,43,.08), transparent 60%);
+}
+
+.app{position:relative;height:100vh;display:grid;grid-template-columns:236px 1fr;grid-template-rows:46px 1fr 30px}
+.brandbar{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--bg)}
+.logo{display:flex;align-items:center;font-family:var(--display);font-size:22px;line-height:1;letter-spacing:.01em}
+.logo .cs{background:linear-gradient(135deg,var(--green1),var(--green2));color:#f0f4f0;padding:3px 9px 3px 7px;transform:skewX(-14deg);margin-right:4px}
+.logo .cs i{display:inline-block;transform:skewX(14deg);font-style:normal}
+.logo .n13{color:var(--lime);margin-right:2px}
+.logo .a0{color:#e9ece8}
+.tag{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.22em;padding:4px 8px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.tag.lime{background:var(--lime);color:#0a0c08;border-color:var(--lime)}
+.brandbar .status{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:var(--label);font-weight:700;font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block;flex:none}
+.dot.on{background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.dot.live{background:var(--live);box-shadow:0 0 10px var(--live);animation:pulse 1.4s infinite}
+.dot.warn{background:var(--goat)}
+@keyframes pulse{50%{opacity:.35}}
+
+nav{border-right:1px solid var(--line);padding:18px 0;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.nav-item{display:flex;align-items:center;gap:12px;padding:13px 20px;position:relative;text-align:left;font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+.nav-item svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.nav-item:hover{color:var(--text)}
+.nav-item.active{color:var(--lime);background:linear-gradient(90deg,var(--lime-a),transparent)}
+.nav-item.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--lime)}
+.nav-item span{white-space:nowrap}
+.soon{margin-left:auto;font-size:7.5px;letter-spacing:.14em;color:var(--dim);border:1px solid var(--line2);padding:2px 4px}
+.nav-foot{margin-top:auto;padding:16px 20px;border-top:1px solid var(--line)}
+.nav-foot .k{font-family:var(--label);font-weight:800;font-size:9px;letter-spacing:.24em;color:var(--dim)}
+.nav-foot .v{font-size:12.5px;margin-top:5px;color:var(--muted);line-height:1.4}
+
+main{overflow:auto;padding:30px 34px 40px;scrollbar-color:var(--line2) transparent}
+.screen{display:none;animation:in .25s ease}
+.screen.active{display:block}
+@keyframes in{from{transform:translateY(8px)}}
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.3em;color:var(--lime);text-transform:uppercase}
+.eyebrow::before{content:"";width:3px;height:16px;background:var(--lime)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,4.2vw,50px);line-height:.95;text-transform:uppercase;margin:12px 0 10px;letter-spacing:.005em}
+h1 em{font-style:normal;color:var(--lime)}
+.lead{color:var(--muted);font-size:15px;line-height:1.55;max-width:600px}
+.micro{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.24em;color:var(--lime);text-transform:uppercase}
+.micro.muted{color:var(--dim)}
+.panel{background:var(--panel);border:1px solid var(--line)}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.panel-t{font-family:var(--label);font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;margin-top:24px;align-items:start}
+
+.btn{font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:12px 16px;border:1px solid var(--line2);white-space:nowrap;transition:border-color .15s,box-shadow .2s,transform .1s}
+.btn:hover{border-color:var(--muted)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--lime);color:#0a0c08;border-color:var(--lime)}
+.btn.primary:hover{box-shadow:0 0 34px var(--lime-glow)}
+.btn.danger{border-color:var(--goat);color:var(--goat)}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none;transform:none}
+.cta{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:18px;padding:18px 24px;background:var(--lime);color:#0a0c08;text-align:left;transition:box-shadow .2s,transform .1s,opacity .2s}
+.cta:hover:not(:disabled){box-shadow:0 0 50px var(--lime-glow)}
+.cta:active:not(:disabled){transform:translateY(1px)}
+.cta:disabled{cursor:default;opacity:.55}
+.cta.playing{background:var(--panel2);color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime);opacity:1}
+.cta b{display:block;font-family:var(--display);font-weight:400;font-size:34px;line-height:1;text-transform:uppercase}
+.cta small{display:block;font-family:var(--label);font-weight:700;font-size:12px;letter-spacing:.16em;margin-top:6px;opacity:.75;text-transform:uppercase}
+.cta .arrow{font-size:34px}
+.alert{margin-top:14px;padding:11px 14px;font-size:13.5px;line-height:1.45;border-left:3px solid var(--goat);background:rgba(255,59,92,.08);color:#ffc2cc}
+.alert.info{border-color:var(--lime);background:var(--lime-a);color:var(--text)}
+.alert:empty{display:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--label);font-weight:800;font-size:11px;letter-spacing:.2em;padding:10px 14px;border:1px solid var(--line2);color:var(--muted);text-transform:uppercase}
+.chip:hover{color:var(--text)}
+.chip.on{border-color:var(--lime);color:var(--lime);background:var(--lime-a)}
+.toggle{width:38px;height:20px;border-radius:20px;background:var(--line2);position:relative;flex:none;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.toggle.on{background:rgba(200,255,50,.25);box-shadow:inset 0 0 0 1px var(--lime)}
+.toggle.on::after{transform:translateX(18px);background:var(--lime)}
+
+.tweaks .row{display:flex;align-items:center;gap:14px;padding:13px 18px;border-top:1px solid var(--line)}
+.tweaks .row:first-child{border-top:0}
+.tweaks .name{font-weight:600;font-size:14px}
+.tweaks .desc{color:var(--muted);font-size:12.5px;margin-top:3px}
+.tweaks .desc.warn{color:#ff9fb0}
+.tweaks .grow{flex:1;min-width:0}
+.rev{font-family:var(--label);font-weight:800;font-size:9px;letter-spacing:.2em;color:var(--dim);border:1px solid var(--line2);padding:3px 6px}
+.big-num{font-family:var(--display);font-size:78px;line-height:.9;color:var(--lime);text-shadow:0 0 40px rgba(200,255,50,.25)}
+.big-sub{color:var(--dim);font-size:12px;margin-top:8px}
+.bars{padding:6px 18px 18px}
+.bar{margin-top:14px}
+.bar-top{display:flex;justify-content:space-between;font-family:var(--label);font-weight:700;font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.bar-top b{color:var(--text);font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.02em}
+.track{height:10px;background:var(--bg);margin-top:6px;position:relative;border:1px solid var(--line)}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--line2);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.fill.best{background:linear-gradient(90deg,var(--green1),var(--lime))}
+.track.low{height:5px;margin-top:3px;border:0}
+.track.low .fill{background:var(--dim)}
+.track.low .fill.best{background:var(--green2)}
+.empty-state{padding:26px 18px;color:var(--muted);font-size:14px;line-height:1.5}
+.empty-state .btn{margin-top:14px}
+.specs{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;padding:16px 18px;font-size:13px}
+.specs dt{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.2em;color:var(--dim);padding-top:2px}
+.specs dd{color:var(--muted);user-select:text}
+
+.prereq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px}
+.pq{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-left:1px solid var(--line)}
+.pq:first-child{border-left:0}
+.pq .num{font-family:var(--display);font-size:26px;line-height:1;color:var(--lime)}
+.pq b{display:block;font-size:13.5px;font-weight:600}
+.pq span.t{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.45}
+.pq .btn{margin-top:10px;padding:8px 12px;font-size:10px}
+.runs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line)}
+.runs .chip{padding:7px 11px;font-size:10px}
+.runs .est{color:var(--dim);font-size:12.5px;margin-left:auto}
+.steps{padding:4px 0}
+.step{display:flex;align-items:center;gap:14px;padding:11px 18px;border-top:1px solid var(--line);font-size:14px}
+.step:first-child{border-top:0}
+.step .ico{width:24px;height:24px;border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--label);font-weight:800;font-size:10px;color:var(--dim);flex:none}
+.step .sub{color:var(--dim);font-size:12px}
+.step .note{color:var(--lime);font-size:12px;margin-top:3px;line-height:1.4}
+.step.failed .note{color:#ff9fb0}
+.step .res{margin-left:auto;font-family:var(--display);font-size:18px;color:var(--muted);white-space:nowrap}
+.step.running .ico{border-color:var(--lime);color:var(--lime);animation:pulse 1s infinite}
+.step.done .ico{background:var(--lime);border-color:var(--lime);color:#0a0c08}
+.step.done .res{color:var(--text)}
+.step.failed .ico{border-color:var(--goat);color:var(--goat)}
+.step.cancelled{opacity:.45}
+.progress{height:3px;background:var(--line);position:relative}
+.progress i{position:absolute;inset:0 auto 0 0;width:0;background:var(--lime);box-shadow:0 0 12px var(--lime);transition:width .3s}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.2em;color:var(--dim);text-align:right;padding:12px 18px;border-bottom:1px solid var(--line);text-transform:uppercase}
+th:first-child,td:first-child{text-align:left}
+td{padding:14px 18px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+td .n{font-family:var(--display);font-size:22px}
+.up{color:var(--lime);font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.06em}
+.down{color:var(--goat);font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.06em}
+.base{color:var(--dim);font-size:12px}
+.empty{color:var(--dim);text-align:center !important;padding:34px 18px}
+.table-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:12px 18px;color:var(--dim);font-size:12px}
+.table-foot .btn{padding:8px 11px;font-size:10px}
+
+/* PRO Config */
+.pro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+.card{text-align:left;background:linear-gradient(180deg,#1a1d22,#121519);border:1px solid #2a2530;padding:8px;position:relative;transition:transform .15s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-3px)}
+.card.sel{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime),0 0 30px rgba(200,255,50,.2)}
+.card .art{height:120px;position:relative;overflow:hidden;display:grid;place-items:end start;padding:8px}
+.card .art .ini{position:absolute;right:-6px;bottom:-18px;font-family:var(--display);font-size:110px;line-height:1;color:rgba(255,255,255,.08)}
+.card .ovr{position:absolute;top:0;right:0;background:#0d1013;padding:5px 8px 6px;text-align:center}
+.card .ovr small{display:block;font-family:var(--label);font-weight:800;font-size:8px;letter-spacing:.2em;color:var(--muted)}
+.card .ovr b{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;color:var(--lime)}
+.card .xh-mini{width:44px;height:44px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);position:relative}
+.card .tier{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.22em;margin-top:10px}
+.card .nm{display:flex;align-items:center;gap:7px;font-family:var(--display);font-size:24px;line-height:1.1}
+.card .meta{font-family:var(--label);font-weight:700;font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:2px}
+.card .sens{margin-top:9px;padding:7px 8px;background:#0d1013;border:1px solid #1e2228;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.card .sens b{color:var(--text);font-weight:600}
+.tier-GOAT{color:var(--goat)} .tier-LEGEND{color:var(--legend)} .tier-SUPERSTAR{color:var(--super)}
+.card.GOAT:not(.sel){box-shadow:0 0 22px rgba(255,59,92,.14)}
+.flag{width:18px;height:12px;flex:none;display:inline-block;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.flag.br{background:radial-gradient(circle,#1b3f99 0 3px,transparent 3.2px),linear-gradient(#ffd200,#ffd200) center/12px 7px no-repeat,#169b3a}
+.flag.ua{background:linear-gradient(#0a5bd6 50%,#ffd500 50%)}
+.flag.ru{background:linear-gradient(#fff 33%,#1c4fd1 33% 66%,#d52b1e 66%)}
+.flag.fr{background:linear-gradient(90deg,#1c3f94 33%,#fff 33% 66%,#e1251b 66%)}
+.detail{position:sticky;top:0}
+.xh-big{height:210px;position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.45)),linear-gradient(180deg,#c9a876 0 38%,#b08b57 38% 62%,#8f6c41 62%)}
+.xh-big::before{content:"";position:absolute;left:12%;right:55%;top:24%;bottom:38%;background:#a07a48;box-shadow:inset 0 -14px 0 rgba(0,0,0,.12)}
+.xh-big::after{content:"";position:absolute;left:58%;right:8%;top:30%;bottom:38%;background:#7c5d36}
+.xh-big .xh{position:absolute;inset:0;z-index:2}
+.xh-piece{position:absolute}
+.set-list{display:grid;grid-template-columns:1fr auto;font-size:13.5px}
+.set-list div{padding:10px 18px;border-top:1px solid var(--line)}
+.set-list div:nth-child(odd){color:var(--muted)}
+.set-list div:nth-child(even){text-align:right;font-weight:600}
+.apply{padding:14px 18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px}
+.search{display:flex;gap:10px;align-items:center;margin:22px 0 16px;flex-wrap:wrap}
+.search input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line2);color:var(--text);padding:11px 14px;font:500 14px var(--body);outline:none;user-select:text}
+.search input:focus{border-color:var(--lime)}
+.note{color:var(--dim);font-size:12px;padding:12px 18px;border-top:1px solid var(--line);line-height:1.5}
+
+/* Clips */
+.livebar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:14px 18px;margin-top:22px}
+.livebar .k{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.22em;color:var(--dim)}
+.livebar .v{font-size:13.5px;margin-top:3px}
+.kbd{font-family:var(--label);font-weight:800;font-size:11px;letter-spacing:.08em;border:1px solid var(--line2);border-bottom-width:2px;padding:2px 7px;background:var(--panel2)}
+.clip-list{display:grid;gap:10px}
+.clip{display:grid;grid-template-columns:120px 1fr;gap:14px;text-align:left;padding:8px;background:var(--panel);border:1px solid var(--line);transition:border-color .15s}
+.clip:hover{border-color:var(--line2)}
+.clip.sel{border-color:var(--lime);background:linear-gradient(90deg,var(--lime-a),var(--panel) 60%)}
+.thumb{height:68px;position:relative;overflow:hidden;display:grid;place-items:center}
+.thumb span{font-family:var(--display);font-size:22px;color:rgba(255,255,255,.22);letter-spacing:.04em}
+.thumb em{position:absolute;right:4px;bottom:4px;font-style:normal;font-size:10px;font-weight:600;background:rgba(0,0,0,.7);padding:1px 5px}
+.clip .ev{font-family:var(--label);font-weight:800;font-size:10px;letter-spacing:.2em;color:var(--lime)}
+.clip .tt{font-weight:600;font-size:14px;margin-top:4px}
+.clip .when{color:var(--dim);font-size:12px;margin-top:3px}
+.viewer{display:grid;place-items:center;padding:18px;background:#05070a;min-height:300px}
+.frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+.frame.v{width:auto;height:460px;max-height:60vh;aspect-ratio:9/16}
+.frame .scene{position:absolute;inset:0}
+.frame .feed{position:absolute;right:8px;top:8px;display:grid;gap:4px;justify-items:end}
+.frame .feed span{font-size:10px;font-weight:600;background:rgba(0,0,0,.65);padding:3px 7px;border-right:2px solid var(--goat);white-space:nowrap}
+.frame .cap{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font-family:var(--display);font-size:22px;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #000,0 0 12px #000;white-space:nowrap}
+.frame .cap em{font-style:normal;color:var(--lime)}
+.frame .xhc{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
+.frame .xhc::before,.frame .xhc::after{content:"";position:absolute;background:var(--lime)}
+.frame .xhc::before{left:6px;top:0;width:2px;height:14px}
+.frame .xhc::after{top:6px;left:0;height:2px;width:14px}
+.viewer-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
+
+footer{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 16px;border-top:1px solid var(--line);background:var(--bg);font-family:var(--label);font-weight:700;font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+footer .sp{margin-left:auto}
+footer span{display:flex;align-items:center;gap:7px}
+
+.toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--lime);padding:13px 18px;font-size:14px;display:flex;gap:10px;align-items:center;transition:all .25s;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:10;max-width:min(640px,90vw)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:var(--goat)}
+.toast.err .dot{background:var(--goat);box-shadow:0 0 10px var(--goat)}
+
+@media (max-width:1100px){
+  .cols{grid-template-columns:1fr}
+  .detail{position:static}
+  .prereq{grid-template-columns:1fr}
+  .pq{border-left:0;border-top:1px solid var(--line)}
+  .pq:first-child{border-top:0}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="brandbar">
+    <div class="logo"><span class="cs"><i>CS</i></span><span class="n13">13</span><span class="a0">A0</span></div>
+    <span class="tag lime">CLIENT</span>
+    <div class="status"><span class="dot" id="hdr-dot"></span><span id="hdr-txt">Procurando a Steam…</span></div>
+  </div>
+
+  <nav>
+    <button class="nav-item active" data-go="fps">
+      <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>FPS+</span>
+    </button>
+    <button class="nav-item" data-go="bench">
+      <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Benchmark</span>
+    </button>
+    <button class="nav-item" data-go="pro">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>PRO Config</span><span class="soon">EM BREVE</span>
+    </button>
+    <button class="nav-item" data-go="clips">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14"/><path d="m17 10 5-3v10l-5-3"/></svg><span>Clips</span><span class="soon">EM BREVE</span>
+    </button>
+    <div class="nav-foot">
+      <div class="k">SEGURO PARA VAC</div>
+      <div class="v">Nada é injetado no jogo. Tudo volta ao normal quando o CS2 fecha.</div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ================= FPS+ ================= -->
+    <section class="screen active" id="fps">
+      <div class="eyebrow">FPS+ · Otimização</div>
+      <h1>Mais FPS sem<br>trocar <em>de PC</em></h1>
+      <p class="lead">Ajustes no Windows e no CS2 que voltam ao normal quando você fecha o jogo. Nada é injetado no jogo, então não tem o que o VAC pegar.</p>
+
+      <div class="cols">
+        <div>
+          <div class="micro muted" style="margin-bottom:10px">Perfil</div>
+          <div class="chips" id="profiles">
+            <button class="chip" data-p="eq">Equilibrado</button>
+            <button class="chip" data-p="perf">Desempenho</button>
+            <button class="chip" data-p="comp">Competitivo</button>
+          </div>
+          <div class="panel tweaks" style="margin-top:16px" id="tweaks"></div>
+          <div class="alert" id="play-alert"></div>
+          <button class="cta" id="play">
+            <span><b id="cta-title">Jogar CS2 com boost</b><small id="cta-sub"></small></span>
+            <span class="arrow" id="cta-arrow">→</span>
+          </button>
+        </div>
+
+        <div style="display:grid;gap:22px">
+          <div class="panel">
+            <div class="panel-h">
+              <div><div class="micro">Último benchmark</div><div class="panel-t">FPS médio vs atual</div></div>
+            </div>
+            <div id="last-body"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><div><div class="micro">Seu PC</div><div class="panel-t">Hardware</div></div></div>
+            <dl class="specs" id="specs"></dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Benchmark ================= -->
+    <section class="screen" id="bench">
+      <div class="eyebrow">Benchmark · CS2 FPS Benchmark Dust2</div>
+      <h1>Meça antes<br><em>de acreditar</em></h1>
+      <p class="lead">O app roda o mapa de benchmark da Oficina em 3 cenários (do jeito que está, com o boost e com o boost + vídeo competitivo) e compara. O resultado é o do seu PC, não o da propaganda.</p>
+
+      <div class="panel prereq">
+        <div class="pq"><span class="num">1</span><div><b>Inscreva-se no mapa</b><span class="t">CS2 FPS BENCHMARK DUST2, grátis na Oficina da Steam.</span><button class="btn" id="workshop">Abrir na Steam</button></div></div>
+        <div class="pq"><span class="num">2</span><div><b>Abra o CS2 uma vez e feche</b><span class="t">Assim o jogo baixa o mapa antes do teste.</span></div></div>
+        <div class="pq"><span class="num">3</span><div><b>Não mexa no PC durante o teste</b><span class="t">O app abre o CS2, entra no mapa e fecha sozinho, uns 3 min por teste.</span></div></div>
+      </div>
+
+      <div class="cols">
+        <div class="panel">
+          <div class="panel-h">
+            <div><div class="micro">Fila de testes</div><div class="panel-t" id="bench-status">Pronto para rodar</div></div>
+            <button class="btn primary" id="run">Rodar benchmark</button>
+          </div>
+          <div class="progress"><i id="prog"></i></div>
+          <div class="runs">
+            <span class="micro muted">Rodadas por cenário</span>
+            <div class="chips" id="runs">
+              <button class="chip" data-n="1">1</button>
+              <button class="chip on" data-n="2">2</button>
+              <button class="chip" data-n="3">3</button>
+            </div>
+            <span class="est" id="est"></span>
+          </div>
+          <div class="alert" id="bench-alert" style="margin:12px 18px 0"></div>
+          <div class="steps" id="steps"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-h">
+            <div><div class="micro">Resultado</div><div class="panel-t">Melhor rodada de cada</div></div>
+          </div>
+          <table>
+            <thead><tr><th>Cenário</th><th>FPS médio</th><th>1% low</th></tr></thead>
+            <tbody id="result-body"></tbody>
+          </table>
+          <div class="table-foot"><span id="result-when"></span><span style="display:flex;gap:8px"><button class="btn" id="open-logs">Diagnóstico</button><button class="btn" id="open-results">Abrir pasta</button></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PRO Config ================= -->
+    <section class="screen" id="pro">
+      <div class="eyebrow">PRO Config · Em breve</div>
+      <h1>Jogue com a config<br><em>dos pros</em></h1>
+      <p class="lead">Mira, sensibilidade, viewmodel e vídeo de quem ganhou Major, aplicados com um clique e com backup da sua config. Esta tela ainda é só uma prévia.</p>
+
+      <div class="cols">
+        <div>
+          <div class="search">
+            <input id="q" placeholder="Buscar jogador…" autocomplete="off">
+            <div class="chips" id="roles">
+              <button class="chip on" data-r="">Todos</button>
+              <button class="chip" data-r="AWP">AWP</button>
+              <button class="chip" data-r="RIFLER">Rifler</button>
+            </div>
+          </div>
+          <div class="pro-grid" id="pro-grid"></div>
+        </div>
+        <div class="panel detail">
+          <div class="panel-h">
+            <div><div class="micro" id="d-tier">GOAT</div><div class="panel-t" id="d-name">coldzera</div></div>
+            <span class="tag">ILUSTRATIVO</span>
+          </div>
+          <div class="xh-big"><div class="xh" id="d-xh"></div></div>
+          <div class="set-list" id="d-sets"></div>
+          <div class="apply" id="d-apply">
+            <button class="chip on">Mira</button>
+            <button class="chip on">Sensibilidade</button>
+            <button class="chip on">Viewmodel</button>
+            <button class="chip">Vídeo</button>
+          </div>
+          <div style="padding:0 18px 18px"><button class="btn primary" style="width:100%" id="apply">Aplicar no CS2</button></div>
+          <div class="note">Os valores desta prévia são ilustrativos, não a config real dos jogadores.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Clips ================= -->
+    <section class="screen" id="clips">
+      <div class="eyebrow">Clips · Em breve</div>
+      <h1>Gravou, cortou,<br><em>postou</em></h1>
+      <p class="lead">Replay instantâneo pela placa de vídeo e corte automático de ACE e clutch pelo sistema oficial de eventos do CS2. Esta tela ainda é só uma prévia.</p>
+
+      <div class="panel livebar">
+        <div style="display:flex;align-items:center;gap:10px"><span class="dot"></span><div><div class="k">REPLAY INSTANTÂNEO</div><div class="v">Últimos 30 s guardados</div></div></div>
+        <div><div class="k">SALVAR</div><div class="v"><span class="kbd">ALT</span> + <span class="kbd">F10</span></div></div>
+        <div><div class="k">ENCODER</div><div class="v">NVENC · placa de vídeo</div></div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:10px"><span class="micro muted">Auto-clip</span>
+          <div class="chips" id="auto">
+            <button class="chip on">3K+</button><button class="chip on">ACE</button><button class="chip on">Clutch</button><button class="chip">AWP HS</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols">
+        <div class="clip-list" id="clip-list"></div>
+        <div class="panel">
+          <div class="viewer">
+            <div class="frame" id="frame">
+              <div class="scene" id="scene"></div>
+              <div class="feed" id="feed"></div>
+              <div class="xhc"></div>
+              <div class="cap" id="cap"></div>
+            </div>
+          </div>
+          <div class="viewer-bar">
+            <div class="chips" id="fmt">
+              <button class="chip on" data-f="h">16:9</button>
+              <button class="chip" data-f="v">9:16</button>
+            </div>
+            <button class="chip on" id="capt">Legenda</button>
+            <button class="btn primary" style="margin-left:auto" id="export">Exportar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="foot-state"><span class="dot on"></span>Pronto</span>
+    <span class="sp">cs13a0 client · v0.2</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><span class="dot on"></span><span id="toast-t"></span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ---------- ponte com o app (Go). Aberto num navegador comum, cai numa simulação. ----------
+const api = typeof window.app_status === 'function' ? {
+  status: () => window.app_status(),
+  play: t => window.app_play(t),
+  benchStart: n => window.app_benchStart(n),
+  benchCancel: () => window.app_benchCancel(),
+  openResults: () => window.app_openResults(),
+  openWorkshop: () => window.app_openWorkshop(),
+  openLogs: () => window.app_openLogs(),
+} : mockApi();
+
+// ---------- avisos ----------
+const toasts = [];
+let toastBusy = false;
+function toast(msg, err = false) {
+  toasts.push({ msg, err });
+  if (!toastBusy) nextToast();
+}
+function nextToast() {
+  const t = toasts.shift();
+  if (!t) { toastBusy = false; return; }
+  toastBusy = true;
+  $('#toast-t').textContent = t.msg;
+  $('#toast').classList.toggle('err', t.err);
+  $('#toast').classList.add('show');
+  setTimeout(() => { $('#toast').classList.remove('show'); setTimeout(nextToast, 260); }, t.err ? 5200 : 3400);
+}
+const fail = e => toast(String(e && e.message || e), true);
+
+function chipGroup(sel, onPick) {
+  $(sel).addEventListener('click', e => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    $$(sel + ' .chip').forEach(x => x.classList.toggle('on', x === c));
+    onPick && onPick(c);
+  });
+}
+function chipToggles(sel) {
+  $(sel).addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) c.classList.toggle('on'); });
+}
+
+$$('.nav-item').forEach(b => b.addEventListener('click', () => {
+  $$('.nav-item').forEach(x => x.classList.toggle('active', x === b));
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === b.dataset.go));
+  $('main').scrollTop = 0;
+}));
+const goTo = id => $(`.nav-item[data-go="${id}"]`).click();
+
+// ---------- FPS+ ----------
+const TWEAKS = [
+  { id: 'power', name: 'Plano Desempenho Máximo', desc: 'CPU sem economia de energia enquanto o jogo roda.', p: ['eq', 'perf', 'comp'] },
+  { id: 'dvr',   name: 'Game Bar sem gravação',   desc: 'Desliga a gravação em segundo plano do Xbox Game Bar.', p: ['eq', 'perf', 'comp'] },
+  { id: 'gpu',   name: 'GPU dedicada no CS2',     desc: 'Força a placa de vídeo em notebooks com duas GPUs.', p: ['eq', 'perf', 'comp'] },
+  { id: 'prio',  name: 'Prioridade alta',         desc: 'O Windows dá preferência ao CS2 sobre apps em segundo plano.', p: ['perf', 'comp'] },
+  { id: 'fps',   name: 'FPS sem limite',          desc: 'Abre o jogo com fps_max 0.', p: ['perf', 'comp'] },
+  { id: 'video', name: 'Vídeo competitivo',       desc: 'Sombras e efeitos no mínimo, sombras dinâmicas em "Todas". Volta ao seu vídeo quando o jogo fecha.', p: ['comp'] },
+];
+const on = new Set(store.get('cs13a0.tweaks', ['power', 'dvr', 'gpu', 'prio', 'fps']));
+let profile = store.get('cs13a0.profile', 'perf');
+let S = null; // último status recebido
+
+function renderTweaks() {
+  const noVideo = S && S.cs2 && !S.videoFile;
+  $('#tweaks').innerHTML = TWEAKS.map(t => `
+    <div class="row">
+      <div class="grow"><div class="name">${t.name}</div>
+        <div class="desc ${t.id === 'video' && noVideo ? 'warn' : ''}">${t.id === 'video' && noVideo ? 'Abra o CS2 uma vez e mude qualquer opção de vídeo para o app achar sua configuração.' : t.desc}</div></div>
+      <span class="rev">REVERSÍVEL</span>
+      <button class="toggle ${on.has(t.id) ? 'on' : ''}" data-t="${t.id}" aria-label="${t.name}"></button>
+    </div>`).join('');
+  $$('#profiles .chip').forEach(c => c.classList.toggle('on', c.dataset.p === profile));
+  renderPlay();
+}
+function setProfile(p) {
+  profile = p;
+  on.clear();
+  TWEAKS.filter(t => t.p.includes(p)).forEach(t => on.add(t.id));
+  store.set('cs13a0.tweaks', [...on]);
+  store.set('cs13a0.profile', p);
+  renderTweaks();
+}
+$('#tweaks').addEventListener('click', e => {
+  const t = e.target.closest('.toggle');
+  if (!t) return;
+  on.has(t.dataset.t) ? on.delete(t.dataset.t) : on.add(t.dataset.t);
+  profile = '';
+  store.set('cs13a0.tweaks', [...on]);
+  store.set('cs13a0.profile', '');
+  renderTweaks();
+});
+chipGroup('#profiles', c => setProfile(c.dataset.p));
+
+function renderPlay() {
+  const s = S;
+  let title = 'Jogar CS2 com boost', sub = `${on.size} ajuste${on.size === 1 ? '' : 's'} ativo${on.size === 1 ? '' : 's'} · desfaz ao fechar`;
+  let disabled = false, alert = '', info = false, playing = false, arrow = '→';
+  if (!s) { disabled = true; sub = 'carregando…'; }
+  else if (s.problem) { disabled = true; alert = s.problem; }
+  else if (s.session === 'launching') { disabled = true; title = 'Abrindo o CS2…'; sub = s.sessionMsg; arrow = '…'; }
+  else if (s.session === 'playing') { disabled = true; playing = true; title = 'Jogando · boost ativo'; sub = 'desfaz sozinho quando o CS2 fechar'; alert = s.sessionMsg; info = true; arrow = '●'; }
+  else if (s.bench.running) { disabled = true; sub = 'benchmark rodando'; }
+  else if (s.cs2Running) { disabled = true; alert = 'Feche o CS2 para jogar com o boost: os ajustes entram quando o jogo abre.'; }
+  else if (!on.size) { disabled = true; sub = 'ligue pelo menos um ajuste'; }
+  $('#cta-title').textContent = title;
+  $('#cta-sub').textContent = sub;
+  $('#cta-arrow').textContent = arrow;
+  $('#play').disabled = disabled;
+  $('#play').classList.toggle('playing', playing);
+  $('#play-alert').textContent = alert;
+  $('#play-alert').classList.toggle('info', info);
+}
+$('#play').addEventListener('click', async () => {
+  $('#play').disabled = true;
+  try { await api.play([...on]); } catch (e) { fail(e); }
+  refresh();
+});
+
+const pct = g => `${g >= 0 ? '+' : ''}${g.toFixed(1).replace('.', ',')}%`;
+let lastKey = '';
+function renderLast() {
+  const L = S && S.last;
+  const key = JSON.stringify(L);
+  if (key === lastKey) return;
+  lastKey = key;
+  if (!L) {
+    $('#last-body').innerHTML = `<div class="empty-state">Ainda não tem benchmark neste PC. Rode um para ver quanto o boost rende de verdade no seu hardware.<br><button class="btn primary" id="go-bench">Ir para o benchmark</button></div>`;
+    $('#go-bench').onclick = () => goTo('bench');
+    return;
+  }
+  const max = Math.max(...L.rows.map(r => r.avg));
+  const best = L.rows.reduce((a, b) => (b.avg > a.avg ? b : a));
+  const gain = best.gainAvg;
+  $('#last-body').innerHTML = `
+    <div style="padding:18px 18px 0">
+      <div class="big-num">${gain == null ? '—' : (gain >= 0 ? '+' : '') + Math.round(gain) + '%'}</div>
+      <div class="big-sub">${gain == null ? 'Só o cenário atual rodou.' : `${esc(best.name)} vs Atual`} · ${esc(L.when)}</div>
+    </div>
+    <div class="bars">${L.rows.map(r => `
+      <div class="bar">
+        <div class="bar-top"><span>${esc(r.name)}</span><span><b>${Math.round(r.avg)}</b> fps · 1% low ${Math.round(r.p1)}</span></div>
+        <div class="track"><div class="fill ${r === best ? 'best' : ''}" style="width:${(r.avg / max) * 100}%"></div></div>
+        <div class="track low"><div class="fill ${r === best ? 'best' : ''}" style="width:${(r.p1 / max) * 100}%"></div></div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function renderSpecs() {
+  const y = (S && S.system) || {};
+  const v = x => esc(x || '—');
+  $('#specs').innerHTML = `
+    <dt>CPU</dt><dd>${v(y.cpu)}</dd>
+    <dt>GPU</dt><dd>${v(y.gpu)}</dd>
+    <dt>RAM</dt><dd>${v(y.ram)}</dd>
+    <dt>SISTEMA</dt><dd>${v(y.os)}</dd>
+    <dt>ENERGIA</dt><dd>${v(y.power)}</dd>
+    <dt>RESOLUÇÃO</dt><dd>${v(y.resolution)}</dd>`;
+}
+
+// ---------- Benchmark ----------
+const SCEN = [
+  { name: 'Atual', desc: 'Do jeito que está hoje' },
+  { name: 'Boost', desc: 'Ajustes do Windows' },
+  { name: 'Boost+Vídeo', desc: 'Ajustes + vídeo competitivo', video: true },
+];
+let runs = 2;
+chipGroup('#runs', c => { runs = +c.dataset.n; renderBench(); });
+
+function plannedSteps() {
+  const withVideo = !S || S.videoFile;
+  const list = [];
+  for (let r = 1; r <= runs; r++) SCEN.forEach(s => { if (!s.video || withVideo) list.push({ scenario: s.name, desc: s.desc, round: r, state: 'pending' }); });
+  return list;
+}
+
+function renderBench() {
+  const b = S ? S.bench : { running: false, steps: [], message: '' };
+  const steps = b.steps && b.steps.length ? b.steps : plannedSteps();
+  const finished = steps.filter(s => ['done', 'failed', 'cancelled'].includes(s.state)).length;
+  $('#prog').style.width = b.steps && b.steps.length ? `${(finished / steps.length) * 100}%` : '0';
+  $('#bench-status').textContent = b.message || 'Pronto para rodar';
+  $('#est').textContent = b.running ? '' : `~${plannedSteps().length * 3} min`;
+  $$('#runs .chip').forEach(c => (c.disabled = b.running));
+
+  const run = $('#run');
+  let alert = '';
+  if (b.running) {
+    run.textContent = 'Cancelar';
+    run.className = 'btn danger';
+    run.disabled = false;
+  } else {
+    run.textContent = b.steps && b.steps.length ? 'Rodar de novo' : 'Rodar benchmark';
+    run.className = 'btn primary';
+    if (S && S.problem) alert = S.problem;
+    else if (S && S.session) alert = 'Tem uma sessão de jogo com boost aberta. Feche o CS2 antes do benchmark.';
+    else if (S && S.cs2Running) alert = 'Feche o CS2 antes de rodar o benchmark.';
+    run.disabled = !S || !!alert;
+  }
+  $('#bench-alert').textContent = alert;
+
+  $('#steps').innerHTML = steps.map((st, i) => {
+    const ico = { done: '✓', failed: '!', cancelled: '–' }[st.state] || i + 1;
+    const res = st.state === 'done' ? `${Math.round(st.avg)} fps` : { running: 'rodando…', failed: 'falhou', cancelled: 'cancelado' }[st.state] || '—';
+    const note = st.note && (st.state === 'running' || st.state === 'failed') ? `<div class="note">${esc(st.note)}</div>` : '';
+    return `<div class="step ${st.state}">
+      <div class="ico">${ico}</div>
+      <div style="min-width:0;flex:1"><div>${esc(st.scenario)} <span class="sub">· rodada ${st.round}</span></div><div class="sub">${esc(st.desc)}</div>${note}</div>
+      <div class="res">${res}</div>
+    </div>`;
+  }).join('');
+
+  const sum = b.summary || (S && S.last);
+  const gainCell = g => (g == null ? '<span class="base">base</span>' : `<span class="${g >= 0 ? 'up' : 'down'}">${pct(g)}</span>`);
+  $('#result-body').innerHTML = sum ? sum.rows.map(r => `
+    <tr>
+      <td>${esc(r.name)}</td>
+      <td><span class="n">${Math.round(r.avg)}</span><br>${gainCell(r.gainAvg)}</td>
+      <td><span class="n">${Math.round(r.p1)}</span><br>${gainCell(r.gainP1)}</td>
+    </tr>`).join('') : `<tr><td colspan="3" class="empty">Rode o benchmark para ver o resultado.</td></tr>`;
+  $('#result-when').textContent = sum ? `Rodado em ${sum.when}` : 'Relatórios ficam em Documentos\\CS13A0 Client';
+}
+$('#run').addEventListener('click', async () => {
+  try {
+    if (S && S.bench.running) await api.benchCancel();
+    else await api.benchStart(runs);
+  } catch (e) { fail(e); }
+  refresh();
+});
+$('#workshop').addEventListener('click', () => api.openWorkshop().catch(fail));
+$('#open-results').addEventListener('click', () => api.openResults().catch(fail));
+$('#open-logs').addEventListener('click', () => api.openLogs().catch(fail));
+
+// ---------- cabeçalho e rodapé ----------
+function renderChrome() {
+  const s = S;
+  let dot = '', txt = 'Procurando a Steam…';
+  if (s) {
+    if (!s.steam) { dot = 'warn'; txt = 'Steam não encontrada'; }
+    else if (!s.cs2) { dot = 'warn'; txt = 'CS2 não encontrado'; }
+    else if (s.cs2Running) { dot = 'live'; txt = 'CS2 aberto'; }
+    else { dot = 'on'; txt = 'CS2 pronto'; }
+  }
+  $('#hdr-dot').className = `dot ${dot}`;
+  $('#hdr-txt').textContent = txt;
+
+  let fd = 'on', ft = 'Pronto';
+  if (s && s.session === 'playing') { fd = 'live'; ft = 'Jogando · boost ativo'; }
+  else if (s && s.session === 'launching') { fd = 'live'; ft = 'Abrindo o CS2'; }
+  else if (s && s.bench.running) { fd = 'live'; ft = 'Benchmark rodando'; }
+  $('#foot-state').innerHTML = `<span class="dot ${fd}"></span>${ft}`;
+}
+
+// ---------- ciclo de atualização ----------
+let lastVideoFlag;
+function render(s) {
+  S = s;
+  if (s.videoFile !== lastVideoFlag) { lastVideoFlag = s.videoFile; renderTweaks(); }
+  renderPlay();
+  renderLast();
+  renderSpecs();
+  renderBench();
+  renderChrome();
+  (s.notices || []).forEach(n => toast(n.text, n.error));
+}
+async function refresh() {
+  try { render(await api.status()); } catch (e) { console.error(e); }
+}
+(async function loop() { await refresh(); setTimeout(loop, 1000); })();
+renderTweaks();
+renderSpecs();
+renderBench();
+
+// ---------- PRO Config (prévia) ----------
+const PROS = [
+  { name: 'coldzera', ini: 'C', flag: 'br', role: 'RIFLER', year: 2016, tier: 'GOAT',      ovr: 99, sens: 2.2,  dpi: 400, res: '1280×960 · 4:3 esticado', hue: ['#1d6b3a', '#0f2a1a'], xh: { size: 2,   gap: -1, thick: 1,   color: '#47ff5a', dot: false } },
+  { name: 's1mple',   ini: 'S', flag: 'ua', role: 'AWP',    year: 2021, tier: 'GOAT',      ovr: 99, sens: 3.09, dpi: 400, res: '1280×960 · 4:3 esticado', hue: ['#3a3a12', '#15160a'], xh: { size: 3,   gap: -2, thick: 1,   color: '#ffff3c', dot: false } },
+  { name: 'donk',     ini: 'D', flag: 'ru', role: 'RIFLER', year: 2024, tier: 'GOAT',      ovr: 99, sens: 1.25, dpi: 800, res: '1280×960 · 4:3 esticado', hue: ['#4a1a26', '#1a0c10'], xh: { size: 1.5, gap: -3, thick: 1,   color: '#00ffff', dot: false } },
+  { name: 'ZywOo',    ini: 'Z', flag: 'fr', role: 'AWP',    year: 2025, tier: 'GOAT',      ovr: 99, sens: 2.0,  dpi: 400, res: '1280×960 · 4:3 esticado', hue: ['#3a3412', '#16140a'], xh: { size: 2,   gap: -2, thick: 0.5, color: '#ffffff', dot: true } },
+  { name: 'FalleN',   ini: 'F', flag: 'br', role: 'AWP',    year: 2016, tier: 'LEGEND',    ovr: 98, sens: 2.1,  dpi: 400, res: '1024×768 · 4:3 esticado', hue: ['#123048', '#0a1520'], xh: { size: 3,   gap: -1, thick: 1,   color: '#47ff5a', dot: false } },
+  { name: 'm0NESY',   ini: 'M', flag: 'ru', role: 'AWP',    year: 2025, tier: 'SUPERSTAR', ovr: 97, sens: 2.0,  dpi: 400, res: '1280×960 · 4:3 esticado', hue: ['#10343a', '#081719'], xh: { size: 2.5, gap: -2, thick: 1,   color: '#ff3cff', dot: false } },
+];
+let selPro = PROS[0];
+function crosshair(c, scale) {
+  const L = c.size * scale, G = (c.gap + 4) * scale * 0.5, T = Math.max(1, c.thick * scale);
+  const piece = (x, y, w, h) => `<div class="xh-piece" style="left:calc(50% + ${x}px);top:calc(50% + ${y}px);width:${w}px;height:${h}px;background:${c.color};box-shadow:0 0 0 1px rgba(0,0,0,.85)"></div>`;
+  return piece(G, -T / 2, L, T) + piece(-G - L, -T / 2, L, T) + piece(-T / 2, -G - L, T, L) + piece(-T / 2, G, T, L) + (c.dot ? piece(-T / 2, -T / 2, T, T) : '');
+}
+function renderPros() {
+  const q = $('#q').value.trim().toLowerCase();
+  const role = $('#roles .chip.on').dataset.r;
+  const list = PROS.filter(p => (!q || p.name.toLowerCase().includes(q)) && (!role || p.role === role));
+  $('#pro-grid').innerHTML = list.map(p => `
+    <button class="card ${p.tier} ${p === selPro ? 'sel' : ''}" data-n="${p.name}">
+      <div class="art" style="background:linear-gradient(160deg,${p.hue[0]},${p.hue[1]})">
+        <div class="ini">${p.ini}</div>
+        <div class="ovr"><small>OVR</small><b>${p.ovr}</b></div>
+        <div class="xh-mini">${crosshair(p.xh, 3)}</div>
+      </div>
+      <div class="tier tier-${p.tier}">${p.tier}</div>
+      <div class="nm"><span class="flag ${p.flag}"></span>${p.name}</div>
+      <div class="meta">${p.role} · ${p.year}</div>
+      <div class="sens"><span>SENS <b>${p.sens}</b></span><span>DPI <b>${p.dpi}</b></span></div>
+    </button>`).join('') || '<div style="color:var(--dim);padding:30px 0">Nenhum jogador encontrado.</div>';
+}
+function renderDetail() {
+  const p = selPro;
+  $('#d-tier').textContent = `${p.tier} · ${p.role} · ${p.year}`;
+  $('#d-tier').className = `micro tier-${p.tier}`;
+  $('#d-name').textContent = p.name;
+  $('#d-xh').innerHTML = crosshair(p.xh, 6);
+  $('#d-sets').innerHTML = [
+    ['Sensibilidade', p.sens], ['DPI', p.dpi], ['eDPI', Math.round(p.sens * p.dpi)], ['Resolução', p.res],
+    ['Mira', `tam. ${p.xh.size} · gap ${p.xh.gap} · esp. ${p.xh.thick}${p.xh.dot ? ' · ponto' : ''}`],
+  ].map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
+}
+$('#pro-grid').addEventListener('click', e => {
+  const c = e.target.closest('.card');
+  if (!c) return;
+  selPro = PROS.find(p => p.name === c.dataset.n);
+  renderPros();
+  renderDetail();
+});
+$('#q').addEventListener('input', renderPros);
+chipGroup('#roles', renderPros);
+chipToggles('#d-apply');
+$('#apply').addEventListener('click', () => toast('PRO Config chega numa próxima versão.'));
+renderPros();
+renderDetail();
+
+// ---------- Clips (prévia) ----------
+const MAPS = { Mirage: ['#c98a4b', '#6b3f22'], Inferno: ['#9c4a2e', '#3c1a12'], Nuke: ['#4f6a80', '#1b2733'], Ancient: ['#4d7a4a', '#1c2f1c'], Dust2: ['#d1b07a', '#7a5a33'] };
+const CLIPS = [
+  { ev: 'ACE',    title: 'Ace de AK no bomb B',   map: 'Mirage',  round: 'R14', dur: '0:24', when: 'Hoje · 21:42',  cap: ['ACE', 'NO BOMB B'],    feed: ['você ⌖ AK-47 ▸ Ninja', 'você ⌖ AK-47 ▸ Rush', 'você ⌖ AK-47 ▸ Bomba'] },
+  { ev: 'CLUTCH', title: 'Clutch 1v3 sem kit',    map: 'Inferno', round: 'R22', dur: '0:31', when: 'Hoje · 21:10',  cap: ['1V3', 'SEM KIT'],       feed: ['você ⌖ M4A1-S ▸ Pato', 'você ⌖ M4A1-S ▸ Lince'] },
+  { ev: '4K',     title: '4K de AWP no meio',     map: 'Dust2',   round: 'R07', dur: '0:18', when: 'Ontem · 23:55', cap: ['4K', 'DE AWP'],         feed: ['você ⌖ AWP ▸ Bala', 'você ⌖ AWP ▸ Fumaça', 'você ⌖ AWP ▸ Pixel'] },
+  { ev: '3K',     title: 'Retake com 3 no A',     map: 'Ancient', round: 'R18', dur: '0:15', when: 'Ontem · 22:31', cap: ['RETAKE', 'NO A'],       feed: ['você ⌖ AK-47 ▸ Mano', 'você ⌖ AK-47 ▸ Tank'] },
+  { ev: 'AWP HS', title: 'No-scope atravessando', map: 'Nuke',    round: 'R03', dur: '0:09', when: 'Sáb · 19:02',   cap: ['NO-SCOPE', 'NA CARA'],  feed: ['você ⌖ AWP ▸ Lobo'] },
+];
+let selClip = 0;
+function renderClips() {
+  $('#clip-list').innerHTML = CLIPS.map((c, i) => `
+    <button class="clip ${i === selClip ? 'sel' : ''}" data-i="${i}">
+      <div class="thumb" style="background:linear-gradient(135deg,${MAPS[c.map][0]},${MAPS[c.map][1]})"><span>${c.map.toUpperCase()}</span><em>${c.dur}</em></div>
+      <div><div class="ev">${c.ev} · ${c.round}</div><div class="tt">${c.title}</div><div class="when">${c.when}</div></div>
+    </button>`).join('');
+  const c = CLIPS[selClip];
+  const [a, b] = MAPS[c.map];
+  $('#scene').style.background =
+    `linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.45)),linear-gradient(90deg,transparent 18%,${b} 18% 30%,transparent 30% 66%,${b} 66% 74%,transparent 74%),linear-gradient(180deg,${a} 0 45%,${b} 45%)`;
+  $('#feed').innerHTML = c.feed.map(f => `<span>${f}</span>`).join('');
+  $('#cap').innerHTML = `${c.cap[0]} <em>${c.cap[1]}</em>`;
+}
+$('#clip-list').addEventListener('click', e => {
+  const c = e.target.closest('.clip');
+  if (!c) return;
+  selClip = +c.dataset.i;
+  renderClips();
+});
+chipGroup('#fmt', c => $('#frame').classList.toggle('v', c.dataset.f === 'v'));
+chipToggles('#auto');
+$('#capt').addEventListener('click', e => {
+  e.currentTarget.classList.toggle('on');
+  $('#cap').style.display = e.currentTarget.classList.contains('on') ? '' : 'none';
+});
+$('#export').addEventListener('click', () => toast('Clips chega numa próxima versão.'));
+renderClips();
+
+// ---------- simulação para abrir o HTML fora do app ----------
+function mockApi() {
+  const st = {
+    steam: true, cs2: true, cs2Running: false, videoFile: true, problem: '', session: '', sessionMsg: '',
+    bench: { running: false, steps: [], message: '', summary: null }, last: null, notices: [],
+    system: { cpu: 'AMD Ryzen 5 5600 6-Core Processor', gpu: 'NVIDIA GeForce RTX 3060 · driver 566.36', ram: '16 GB', os: 'Windows 11 Pro 24H2', power: 'Equilibrado', resolution: '1920×1080' },
+  };
+  const notify = (text, error = false) => st.notices.push({ text, error });
+  // #demo: já mostra um benchmark de exemplo (usado nas capturas de tela do README).
+  if (location.hash === '#demo') st.last = { when: '09/12/2026 07:40', runs: 2, rows: [
+    { name: 'Atual', avg: 182, p1: 96, gainAvg: null, gainP1: null },
+    { name: 'Boost', avg: 197, p1: 118, gainAvg: 8.2, gainP1: 22.9 },
+    { name: 'Boost+Vídeo', avg: 251, p1: 142, gainAvg: 37.9, gainP1: 47.9 },
+  ] };
+  const base = { 'Atual': [182, 96], 'Boost': [197, 118], 'Boost+Vídeo': [251, 142] };
+  let cancelled = false;
+  function summarize(steps) {
+    const rows = [];
+    SCEN.forEach(s => {
+      const done = steps.filter(x => x.scenario === s.name && x.state === 'done');
+      if (!done.length) return;
+      const best = done.reduce((a, b) => (b.avg > a.avg ? b : a));
+      rows.push({ name: s.name, avg: best.avg, p1: best.p1, gainAvg: null, gainP1: null, runs: done.map(d => `${d.avg}/${d.p1}`) });
+    });
+    if (rows.length && rows[0].name === 'Atual') rows.slice(1).forEach(r => { r.gainAvg = (r.avg / rows[0].avg - 1) * 100; r.gainP1 = (r.p1 / rows[0].p1 - 1) * 100; });
+    return rows;
+  }
+  return {
+    async status() { const s = JSON.parse(JSON.stringify(st)); st.notices = []; return s; },
+    async play(t) {
+      if (st.session || st.bench.running) throw new Error('Já tem uma sessão ou um benchmark rodando.');
+      st.session = 'launching'; st.sessionMsg = 'Abrindo o CS2 pela Steam…';
+      setTimeout(() => { st.session = 'playing'; st.cs2Running = true; st.system.power = 'Desempenho Máximo'; st.sessionMsg = `CS2 aberto com ${t.length} ajuste(s). Deixe o app aberto: quando o jogo fechar, tudo volta ao normal.`; }, 1800);
+      setTimeout(() => { st.session = ''; st.cs2Running = false; st.system.power = 'Equilibrado'; notify('CS2 fechado. Ajustes desfeitos, Windows de volta ao normal.'); }, 9000);
+    },
+    async benchStart(n) {
+      cancelled = false;
+      const steps = [];
+      for (let r = 1; r <= n; r++) SCEN.forEach(s => steps.push({ scenario: s.name, desc: s.desc, round: r, state: 'pending', avg: 0, p1: 0, note: '' }));
+      st.bench = { running: true, steps, message: 'Preparando…', summary: null };
+      let i = 0;
+      (function next() {
+        if (cancelled || i === steps.length) {
+          steps.forEach(s => { if (s.state === 'pending' || s.state === 'running') s.state = 'cancelled'; });
+          const rows = summarize(steps);
+          const sum = rows.length ? { when: new Date().toLocaleString('pt-BR').slice(0, 17), runs: n, rows } : null;
+          st.bench = { running: false, steps, message: cancelled ? 'Cancelado' : 'Concluído · relatório salvo', summary: sum };
+          if (sum) st.last = sum;
+          if (!cancelled) notify('Benchmark concluído.');
+          return;
+        }
+        const s = steps[i];
+        s.state = 'running'; s.note = 'Rodando o mapa de benchmark…';
+        st.bench.message = `Teste ${i + 1} de ${steps.length}`;
+        setTimeout(() => {
+          if (cancelled) return next();
+          const [a, p] = base[s.scenario];
+          const cold = s.round === 1 ? 0.94 : 1;
+          s.state = 'done'; s.note = '';
+          s.avg = Math.round(a * cold + Math.random() * 6 - 3);
+          s.p1 = Math.round(p * (s.round === 1 ? 0.84 : 1) + Math.random() * 4 - 2);
+          i++;
+          next();
+        }, 1100);
+      })();
+    },
+    async benchCancel() { cancelled = true; st.bench.message = 'Cancelando…'; },
+    async openResults() { notify('(prévia) Abriria a pasta Documentos\\CS13A0 Client'); },
+    async openWorkshop() { notify('(prévia) Abriria o mapa na Oficina da Steam'); },
+    async openLogs() { notify('(prévia) Abriria a pasta de diagnóstico'); },
+  };
+}
+</script>
+</body>
+</html>
