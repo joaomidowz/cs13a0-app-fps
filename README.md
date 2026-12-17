@@ -46,6 +46,33 @@ Dá para escolher um perfil pronto (Equilibrado, Desempenho, Competitivo) ou lig
 3. Para jogar com boost: feche o CS2, escolha os ajustes na tela **FPS+** e clique em **Jogar CS2 com boost**. Deixe o app aberto enquanto joga; quando o CS2 fechar, tudo volta ao normal.
 4. Para o benchmark: inscreva-se no mapa de benchmark na Oficina, abra o CS2 uma vez para ele baixar e feche. Depois vá em **Benchmark** e clique em **Rodar benchmark**. Não mexa no PC até acabar (uns 3 minutos por teste).
 
+## Estudar as suas demos
+
+### 1. Pegar a sua demo
+- **Partida oficial (Premier ou Competitivo):** no CS2, **Assistir → Suas partidas**, escolha a partida e clique em **Baixar**. O arquivo vai para `...\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\replays`.
+- **FACEIT ou GC:** na página da partida, clique em **Baixar demo**. Se vier `.rar` ou `.zip`, extraia o `.dem` antes; `.dem.zst` e `.dem.gz` o app abre direto.
+
+### 2. Abrir no app
+1. Aba **Estudo de demo → Abrir demo** (a janela já abre na pasta `replays`).
+2. Na lista de **jogadores**, escolha você; do lado do nome aparece a sua % de tiros precisos.
+3. Escolha o **round**.
+
+### 3. Achar os erros
+- **Tiros andando:** na lista **Tiros**, os vermelhos ("andando" ou "no ar") saíram com a arma imprecisa. Clique em um para ir direto ao momento.
+- **Counter-strafe:** perto do tiro, use ◀ e ▶ (tick a tick). O certo é a tecla oposta acender (andando com D, aperta A) e a velocidade cair abaixo da linha "limite" antes do clique.
+- **Gráfico:** verde = parado (preciso), laranja = andando (impreciso), vermelho = no ar. Pontos vermelhos são tiros perdidos por movimento.
+- **Compare com um pro:** abra uma demo de pro na mesma situação e veja como ele para antes de atirar.
+
+### 4. Ver o lance no CS2, lado a lado
+1. No CS2: **Assistir → Suas partidas → Assistir**, ou no console `playdemo replays/nome-do-arquivo`.
+2. `Shift + F2` abre os controles: vá ao mesmo round e pause no lance.
+3. No app, mesmo round, clique no mesmo tiro. O CS2 mostra a tela; o app mostra as mãos.
+
+### 5. Treinar as granadas
+1. Em **Granadas da demo**, clique em **Copiar** (ou **Salvar** para guardar na Biblioteca).
+2. No CS2, no console: `map de_mirage` (o mapa da demo) e depois `sv_cheats 1`.
+3. Cole o comando no console: você vai para o lugar exato, mirando no ponto exato. Repita a técnica do card (pulo, correndo, clique direito).
+
 ## É seguro para o VAC?
 
 O app não injeta nada no CS2, não lê e não altera a memória do jogo. Ele só usa recursos oficiais:
