@@ -244,6 +244,50 @@ td .n{font-family:var(--display);font-size:22px}
 .frame .xhc::after{top:6px;left:0;height:2px;width:14px}
 .viewer-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
 
+/* Estudo de demo */
+.demo-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;margin-top:22px}
+.demo-bar select{background:var(--bg);border:1px solid var(--line2);color:var(--text);padding:10px 12px;font:600 13px var(--body);min-width:180px;outline:none}
+.demo-bar select:focus{border-color:var(--lime)}
+.demo-file{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.demo-file b{color:var(--text)}
+.demo-prog{flex-basis:100%;height:3px;background:var(--line);position:relative}
+.demo-prog i{position:absolute;inset:0 auto 0 0;background:var(--lime);transition:width .3s}
+.player-view{padding:18px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.keys{display:grid;grid-template-columns:repeat(3,46px);grid-auto-rows:40px;gap:6px}
+.key{display:grid;place-items:center;border:1px solid var(--line2);background:#0c0f12;font-family:var(--label);font-weight:800;font-size:12px;color:var(--muted);transition:background .05s,color .05s,border-color .05s}
+.key.on{background:var(--lime);border-color:var(--lime);color:#0a0c08;box-shadow:0 0 14px var(--lime-glow)}
+.key.wide{font-size:9px;letter-spacing:.12em}
+.key.mouse{grid-row:span 2}
+.keys-wrap{display:flex;gap:14px;align-items:flex-start}
+.keys2{display:grid;grid-template-columns:repeat(2,38px);grid-template-rows:72px;gap:6px}
+.speed-box .lbl{font-family:var(--label);font-weight:800;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.speed-box .num{font-family:var(--display);font-size:64px;line-height:.95}
+.speed-box .num small{font-family:var(--label);font-size:14px;color:var(--muted);margin-left:6px}
+.speed-box .hint{color:var(--muted);font-size:13px;margin-top:4px}
+.st-ok{color:var(--lime)} .st-walk{color:#ffb020} .st-air{color:var(--goat)} .st-dead{color:var(--dim)}
+.graph{display:block;width:100%;height:180px;cursor:crosshair;background:#080a0c;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 18px}
+.controls .btn{padding:8px 10px;font-size:10px;letter-spacing:.1em}
+.controls .play{min-width:46px}
+.controls .tick{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.list{max-height:330px;overflow:auto}
+.li{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.li:hover{background:var(--panel2)}
+.li .w{flex:1;min-width:0}
+.li .sub{color:var(--dim);font-size:12px}
+.pill{font-family:var(--label);font-weight:800;font-size:9px;letter-spacing:.14em;padding:3px 7px;border:1px solid var(--line2);color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.pill.ok{border-color:var(--lime);color:var(--lime)} .pill.bad{border-color:var(--goat);color:var(--goat)}
+.pill.smoke{border-color:#9aa4ad;color:#c9d1d8} .pill.flash{border-color:#ffe066;color:#ffe066} .pill.he{border-color:#ff6b4a;color:#ff8a6e} .pill.molotov{border-color:#ff9a1f;color:#ffb35c} .pill.decoy{border-color:#7a8691;color:#9aa4ad}
+.nade-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:16px 18px}
+.nade{border:1px solid var(--line2);background:#0c0f12;padding:12px;display:grid;gap:8px}
+.nade .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nade .who{font-weight:600;font-size:13px}
+.nade code{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);background:#07090b;border:1px solid var(--line);padding:6px 8px;word-break:break-all;user-select:text}
+.nade .acts{display:flex;gap:6px}
+.nade .acts .btn{padding:7px 10px;font-size:10px;letter-spacing:.12em}
+.howto{padding:14px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.55}
+.howto code{font-family:ui-monospace,Consolas,monospace;color:var(--lime);font-size:12px}
+.demo-empty{padding:40px 18px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
 footer{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 16px;border-top:1px solid var(--line);background:var(--bg);font-family:var(--label);font-weight:700;font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
 footer .sp{margin-left:auto}
 footer span{display:flex;align-items:center;gap:7px}
@@ -277,6 +321,9 @@ footer span{display:flex;align-items:center;gap:7px}
     </button>
     <button class="nav-item" data-go="bench">
       <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Benchmark</span>
+    </button>
+    <button class="nav-item" data-go="demo">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14"/><path d="m10 8 5 3-5 3z"/><path d="M7 21h10"/></svg><span>Estudo de demo</span>
     </button>
     <button class="nav-item" data-go="pro">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>PRO Config</span><span class="soon">EM BREVE</span>
@@ -377,6 +424,93 @@ footer span{display:flex;align-items:center;gap:7px}
       </div>
     </section>
 
+    <!-- ================= Estudo de demo ================= -->
+    <section class="screen" id="demo">
+      <div class="eyebrow">Estudo de demo</div>
+      <h1>Veja o que suas<br>mãos <em>fizeram</em></h1>
+      <p class="lead">Abra uma demo (.dem, .dem.zst ou .dem.gz) e veja, tick a tick, as teclas, a velocidade e cada tiro de qualquer jogador. As granadas viram comandos para treinar no mapa.</p>
+
+      <div class="panel demo-bar">
+        <button class="btn primary" id="demo-open">Abrir demo</button>
+        <span class="demo-file" id="demo-file">Nenhuma demo aberta</span>
+        <select id="demo-player" disabled></select>
+        <select id="demo-round" disabled></select>
+        <div class="demo-prog" id="demo-prog" hidden><i></i></div>
+      </div>
+
+      <div id="demo-main" hidden>
+        <div class="cols">
+          <div class="panel">
+            <div class="player-view">
+              <div class="keys-wrap">
+                <div class="keys">
+                  <span></span><div class="key" data-k="W">W</div><span></span>
+                  <div class="key" data-k="A">A</div><div class="key" data-k="S">S</div><div class="key" data-k="D">D</div>
+                  <div class="key wide" data-k="WALK">WALK</div><div class="key wide" data-k="DUCK">DUCK</div><div class="key wide" data-k="JUMP">JUMP</div>
+                </div>
+                <div class="keys2">
+                  <div class="key mouse" data-k="M1">M1</div><div class="key mouse" data-k="M2">M2</div>
+                </div>
+              </div>
+              <div class="speed-box">
+                <div class="lbl" id="sp-label">—</div>
+                <div class="num" id="sp-num">0<small>u/s</small></div>
+                <div class="hint" id="sp-hint"></div>
+              </div>
+            </div>
+            <canvas class="graph" id="graph"></canvas>
+            <div class="controls">
+              <button class="btn" data-j="-640">10s ⟲</button>
+              <button class="btn" data-j="-320">5s ⟲</button>
+              <button class="btn" data-j="-128">2s ⟲</button>
+              <button class="btn" data-j="-1">◀ tick</button>
+              <button class="btn primary play" id="play-pause">▶</button>
+              <button class="btn" data-j="1">tick ▶</button>
+              <button class="btn" data-j="128">⟳ 2s</button>
+              <button class="btn" data-j="320">⟳ 5s</button>
+              <button class="btn" data-j="640">⟳ 10s</button>
+              <div class="chips" id="rate" style="margin-left:8px"><button class="chip" data-r=".25">¼×</button><button class="chip" data-r=".5">½×</button><button class="chip on" data-r="1">1×</button></div>
+              <span class="tick" id="tick-label"></span>
+            </div>
+            <div class="howto" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <span style="flex:1;min-width:200px">Quer treinar deste ponto? Copie a posição e a mira deste momento.</span>
+              <button class="btn" id="copy-pos">Copiar posição</button>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:22px">
+            <div class="panel">
+              <div class="panel-h"><div><div class="micro">Tiros</div><div class="panel-t" id="shots-title">No round</div></div><span class="tag" id="acc-tag"></span></div>
+              <div class="list" id="shot-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-h"><div><div class="micro">Granadas</div><div class="panel-t">No round</div></div></div>
+              <div class="list" id="round-nades"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:22px">
+          <div class="panel-h">
+            <div><div class="micro">Granadas da demo</div><div class="panel-t" id="nades-title">Todas</div></div>
+            <div class="chips" id="nade-who"><button class="chip on" data-w="me">Deste jogador</button><button class="chip" data-w="all">Todos</button></div>
+          </div>
+          <div class="chips" id="nade-type" style="padding:14px 18px 0">
+            <button class="chip on" data-t="">Todas</button><button class="chip" data-t="smoke">Smoke</button><button class="chip" data-t="flash">Flash</button><button class="chip" data-t="molotov">Molotov</button><button class="chip" data-t="he">HE</button>
+          </div>
+          <div class="nade-grid" id="nade-grid"></div>
+          <div class="howto">Para treinar: no CS2, abra o mapa offline com trapaças ligadas (no console: <code>map de_mirage</code> e depois <code>sv_cheats 1</code>), clique em <b>Copiar</b> e cole o comando no console. Você vai para o lugar exato, olhando para o ponto exato. A demo também mostra se foi com pulo, andando ou com o clique direito.</div>
+        </div>
+      </div>
+
+      <div class="panel" id="demo-empty" style="margin-top:22px"><div class="demo-empty">Abra uma demo para começar.<br>As das suas partidas oficiais ficam em <b>Assistir → Suas partidas</b> no CS2. As da FACEIT e da GC você baixa na página da partida.<br>Se vier compactada (.rar, .zip), extraia o .dem antes.</div></div>
+
+      <div class="panel" style="margin-top:22px">
+        <div class="panel-h"><div><div class="micro">Biblioteca</div><div class="panel-t">Granadas salvas</div></div></div>
+        <div class="nade-grid" id="lib-grid"></div>
+      </div>
+    </section>
+
     <!-- ================= PRO Config ================= -->
     <section class="screen" id="pro">
       <div class="eyebrow">PRO Config · Em breve</div>
@@ -457,7 +591,7 @@ footer span{display:flex;align-items:center;gap:7px}
 
   <footer>
     <span id="foot-state"><span class="dot on"></span>Pronto</span>
-    <span class="sp">cs13a0 client · v0.3.1</span>
+    <span class="sp">cs13a0 client · v0.4.0</span>
   </footer>
 </div>
 
@@ -483,6 +617,13 @@ const api = typeof window.app_status === 'function' ? {
   openLogs: () => window.app_openLogs(),
   alwaysOn: t => window.app_alwaysOn(t),
   alwaysOff: () => window.app_alwaysOff(),
+  demoOpen: () => window.app_demoOpen(),
+  demoTimeline: (slot, round) => window.app_demoTimeline(slot, round),
+  demoNades: () => window.app_demoNades(),
+  copy: t => window.app_copy(t),
+  libList: () => window.app_libList(),
+  libSave: n => window.app_libSave(n),
+  libDelete: k => window.app_libDelete(k),
 } : mockApi();
 
 // ---------- avisos ----------
@@ -785,6 +926,7 @@ function render(s) {
   renderSpecs();
   renderBench();
   renderChrome();
+  renderDemoStatus();
   (s.notices || []).forEach(n => toast(n.text, n.error));
 }
 async function refresh() {
@@ -795,6 +937,255 @@ renderModes();
 renderTweaks();
 renderSpecs();
 renderBench();
+
+// ---------- Estudo de demo ----------
+const BTN = { M1: 1 << 0, JUMP: 1 << 1, DUCK: 1 << 2, W: 1 << 3, S: 1 << 4, A: 1 << 9, D: 1 << 10, M2: 1 << 11, WALK: 1 << 16 };
+const FLAG = { alive: 1, air: 2, duck: 4, walk: 8 };
+const NADE_NAME = { smoke: 'Smoke', flash: 'Flash', he: 'HE', molotov: 'Molotov', decoy: 'Decoy', outra: 'Granada' };
+const D = { key: '', slot: null, round: null, tl: null, idx: 0, playing: false, rate: 1, nades: [], lib: [], who: 'me', type: '' };
+
+function renderDemoStatus() {
+  const ds = S && S.demo;
+  if (!ds) return;
+  const key = ds.state + ds.file + (ds.players || []).length;
+  $('#demo-prog').hidden = ds.state !== 'loading';
+  $('#demo-prog i').style.width = `${Math.round((ds.progress || 0) * 100)}%`;
+  $('#demo-open').disabled = ds.state === 'loading';
+  if (ds.state === 'loading') $('#demo-file').innerHTML = `Lendo <b>${esc(ds.file)}</b>… ${Math.round((ds.progress || 0) * 100)}%`;
+  else if (ds.state === 'error') $('#demo-file').innerHTML = `<span style="color:var(--goat)">${esc(ds.error)}</span>`;
+  else if (ds.state === 'ready') $('#demo-file').innerHTML = `<b>${esc(ds.map)}</b> · ${esc(ds.file)}`;
+  if (key === D.key) return;
+  D.key = key;
+  const ready = ds.state === 'ready';
+  $('#demo-main').hidden = !ready;
+  $('#demo-empty').hidden = ready;
+  $('#demo-player').disabled = $('#demo-round').disabled = !ready;
+  if (!ready) return;
+  $('#demo-player').innerHTML = ds.players.map(p => `<option value="${p.slot}">${esc(p.name)} · ${p.accurate.toLocaleString('pt-BR')}% precisos${p.hasKeys ? '' : ' · sem teclas'}</option>`).join('');
+  $('#demo-round').innerHTML = ds.rounds.map(r => `<option value="${r.num}">Round ${r.num}</option>`).join('');
+  D.slot = ds.players[0].slot;
+  D.round = ds.rounds[0].num;
+  api.demoNades().then(n => { D.nades = n || []; renderNades(); }).catch(fail);
+  loadTimeline();
+}
+
+async function loadTimeline() {
+  D.playing = false;
+  $('#play-pause').textContent = '▶';
+  try {
+    D.tl = await api.demoTimeline(D.slot, D.round);
+  } catch (e) { fail(e); return; }
+  D.idx = 0;
+  const first = (D.tl.flags || []).findIndex(f => f & FLAG.alive); // pula o tempo morto do começo
+  if (first > 0) D.idx = first;
+  const pl = S.demo.players.find(p => p.slot === D.slot);
+  const shots = D.tl.shots || [];
+  const ok = shots.filter(x => x.accurate).length;
+  $('#shots-title').textContent = shots.length ? `${shots.length} no round · ${ok} precisos` : 'Nenhum tiro no round';
+  $('#acc-tag').textContent = pl ? `${pl.accurate.toLocaleString('pt-BR')}% NA DEMO` : '';
+  $('#shot-list').innerHTML = shots.map(x => `
+    <div class="li" data-tick="${x.tick}">
+      <div class="w"><div>${esc(x.weapon)}</div><div class="sub">${Math.round(x.speed)} u/s · limite ${Math.round(x.limit)}</div></div>
+      <span class="pill ${x.accurate ? 'ok' : 'bad'}">${x.accurate ? 'preciso' : x.air ? 'no ar' : 'andando'}</span>
+    </div>`).join('') || '<div class="howto">Sem tiros neste round.</div>';
+  $('#round-nades').innerHTML = (D.tl.nades || []).map(n => `
+    <div class="li" data-tick="${n.tick}">
+      <span class="pill ${n.type}">${NADE_NAME[n.type] || n.type}</span>
+      <div class="w"><div class="sub">${nadeTags(n).join(' · ') || 'parado'}</div></div>
+      <button class="btn" style="padding:6px 9px;font-size:9px" data-copy="${esc(n.setpos)}">Copiar</button>
+    </div>`).join('') || '<div class="howto">Sem granadas neste round.</div>';
+  drawFrame();
+}
+
+function nadeTags(n) {
+  const t = [];
+  if (n.jump) t.push('pulo');
+  if (n.run) t.push('correndo');
+  if (n.walk) t.push('andando');
+  if (n.duck) t.push('agachado');
+  if (n.click && n.click !== 'esquerdo') t.push(`clique ${n.click}`);
+  return t;
+}
+
+function stateAt(i) {
+  const tl = D.tl, f = tl.flags[i], sp = tl.speed[i];
+  // limite da arma: o do tiro mais perto, ou 73 (AK-47) se não teve tiro
+  let limit = 73;
+  for (const x of tl.shots || []) { limit = x.limit; if (x.tick >= tl.ticks[i]) break; }
+  if (!(f & FLAG.alive)) return { cls: 'st-dead', label: 'Morto', hint: '', limit };
+  if (f & FLAG.air) return { cls: 'st-air', label: '↑ No ar', hint: 'Sem precisão nenhuma no ar.', limit };
+  if (sp <= limit) return { cls: 'st-ok', label: sp < 5 ? 'Parado' : 'Devagar', hint: 'Precisão total para atirar.', limit };
+  return { cls: 'st-walk', label: 'Andando', hint: `Acima de ${Math.round(limit)} u/s a arma perde a precisão.`, limit };
+}
+
+function drawFrame() {
+  const tl = D.tl;
+  if (!tl || !tl.ticks.length) return;
+  const i = Math.max(0, Math.min(D.idx, tl.ticks.length - 1));
+  const b = tl.buttons[i] || 0, f = tl.flags[i];
+  $$('#demo .key').forEach(k => {
+    const name = k.dataset.k;
+    let on = (b & BTN[name]) !== 0;
+    if (name === 'DUCK') on = on || (f & FLAG.duck) !== 0;
+    k.classList.toggle('on', on);
+  });
+  const st = stateAt(i);
+  $('#sp-label').className = `lbl ${st.cls}`;
+  $('#sp-label').textContent = st.label;
+  $('#sp-num').className = `num ${st.cls}`;
+  $('#sp-num').innerHTML = `${Math.round(tl.speed[i])}<small>u/s</small>`;
+  $('#sp-hint').textContent = st.hint;
+  const secs = (tl.ticks[i] - tl.ticks[0]) / tl.tickRate;
+  $('#tick-label').textContent = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} · tick ${tl.ticks[i]}`;
+  drawGraph(i, st.limit);
+}
+
+function drawGraph(cur, limit) {
+  const c = $('#graph'), tl = D.tl;
+  const w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const n = tl.ticks.length, max = 300, pad = 8;
+  const X = k => (k / Math.max(1, n - 1)) * w;
+  const Y = v => h - pad - (Math.min(v, max) / max) * (h - pad * 2);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(0, Y(limit)); g.lineTo(w, Y(limit)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '10px Archivo, sans-serif'; g.fillText(`limite ${Math.round(limit)}`, 6, Y(limit) - 4);
+  g.lineWidth = 1.6;
+  for (let k = 1; k < n; k++) {
+    const f = tl.flags[k];
+    g.strokeStyle = !(f & FLAG.alive) ? '#2a3138' : f & FLAG.air ? '#ff3b5c' : tl.speed[k] > limit ? '#ffb020' : '#c8ff32';
+    g.beginPath(); g.moveTo(X(k - 1), Y(tl.speed[k - 1])); g.lineTo(X(k), Y(tl.speed[k])); g.stroke();
+  }
+  const idxOf = t => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (tl.ticks[m] < t) lo = m + 1; else hi = m; } return lo; };
+  for (const x of tl.shots || []) {
+    const k = idxOf(x.tick);
+    g.fillStyle = x.accurate ? '#c8ff32' : '#ff3b5c';
+    g.beginPath(); g.arc(X(k), Y(tl.speed[k]), 3.5, 0, Math.PI * 2); g.fill();
+  }
+  for (const nd of tl.nades || []) {
+    const k = idxOf(nd.tick);
+    g.fillStyle = '#9fd8ff'; g.beginPath(); g.moveTo(X(k), 4); g.lineTo(X(k) - 5, 13); g.lineTo(X(k) + 5, 13); g.fill();
+  }
+  g.strokeStyle = '#fff'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(X(cur) + .5, 0); g.lineTo(X(cur) + .5, h); g.stroke();
+}
+
+function seekTick(t) {
+  if (!D.tl) return;
+  let k = D.tl.ticks.findIndex(x => x >= t);
+  D.idx = k < 0 ? D.tl.ticks.length - 1 : k;
+  drawFrame();
+}
+
+let lastFrame = 0;
+function playLoop(ts) {
+  if (!D.playing) return;
+  if (lastFrame) {
+    const adv = ((ts - lastFrame) / 1000) * D.tl.tickRate * D.rate;
+    D.acc = (D.acc || 0) + adv;
+    const step = Math.floor(D.acc);
+    if (step > 0) { D.acc -= step; D.idx += step; }
+    if (D.idx >= D.tl.ticks.length - 1) { D.idx = D.tl.ticks.length - 1; D.playing = false; $('#play-pause').textContent = '▶'; }
+    drawFrame();
+  }
+  lastFrame = ts;
+  if (D.playing) requestAnimationFrame(playLoop);
+}
+$('#play-pause').addEventListener('click', () => {
+  if (!D.tl) return;
+  D.playing = !D.playing;
+  $('#play-pause').textContent = D.playing ? '❚❚' : '▶';
+  lastFrame = 0; D.acc = 0;
+  if (D.playing) requestAnimationFrame(playLoop);
+});
+$$('#demo .controls [data-j]').forEach(b => b.addEventListener('click', () => {
+  if (!D.tl) return;
+  D.idx = Math.max(0, Math.min(D.tl.ticks.length - 1, D.idx + Math.round(+b.dataset.j * D.tl.tickRate / 64)));
+  drawFrame();
+}));
+chipGroup('#rate', c => { D.rate = +c.dataset.r; });
+(() => {
+  const c = $('#graph');
+  let drag = false;
+  const at = e => { if (!D.tl) return; const r = c.getBoundingClientRect(); D.idx = Math.round(((e.clientX - r.left) / r.width) * (D.tl.ticks.length - 1)); drawFrame(); };
+  c.addEventListener('mousedown', e => { drag = true; at(e); });
+  window.addEventListener('mousemove', e => { if (drag) at(e); });
+  window.addEventListener('mouseup', () => { drag = false; });
+  window.addEventListener('resize', () => D.tl && drawFrame());
+})();
+document.addEventListener('keydown', e => {
+  if (!$('#demo').classList.contains('active') || !D.tl || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') { e.preventDefault(); $('#play-pause').click(); }
+  if (e.key === 'ArrowLeft') { D.idx = Math.max(0, D.idx - (e.shiftKey ? 64 : 1)); drawFrame(); }
+  if (e.key === 'ArrowRight') { D.idx = Math.min(D.tl.ticks.length - 1, D.idx + (e.shiftKey ? 64 : 1)); drawFrame(); }
+});
+
+$('#demo-open').addEventListener('click', () => api.demoOpen().catch(fail).then(refresh));
+$('#demo-player').addEventListener('change', e => { D.slot = +e.target.value; loadTimeline(); renderNades(); });
+$('#demo-round').addEventListener('change', e => { D.round = +e.target.value; loadTimeline(); });
+$('#shot-list').addEventListener('click', e => { const li = e.target.closest('[data-tick]'); if (li) seekTick(+li.dataset.tick); });
+$('#round-nades').addEventListener('click', e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { copyText(cp.dataset.copy); return; }
+  const li = e.target.closest('[data-tick]'); if (li) seekTick(+li.dataset.tick);
+});
+$('#copy-pos').addEventListener('click', () => {
+  if (!D.tl) return;
+  const i = D.idx, p = D.tl.pos[i], a = D.tl.angles[i];
+  copyText(`setpos ${p[0].toFixed(2)} ${p[1].toFixed(2)} ${p[2].toFixed(2)};setang ${a[0].toFixed(2)} ${a[1].toFixed(2)} 0`);
+});
+async function copyText(t) {
+  try { await api.copy(t); toast('Copiado! Cole no console do CS2 (com sv_cheats 1).'); } catch (e) { fail(e); }
+}
+
+chipGroup('#nade-who', c => { D.who = c.dataset.w; renderNades(); });
+chipGroup('#nade-type', c => { D.type = c.dataset.t; renderNades(); });
+function nadeCard(n, saved) {
+  return `<div class="nade">
+    <div class="top"><span class="pill ${n.type}">${NADE_NAME[n.type] || n.type}</span><span class="who">${esc(n.player)}</span><span class="sub" style="color:var(--dim);font-size:12px">${esc(n.map)} · round ${n.round}</span></div>
+    <div class="top">${nadeTags(n).map(t => `<span class="pill">${t}</span>`).join('') || '<span class="pill">parado</span>'}</div>
+    <code>${esc(n.setpos)}</code>
+    <div class="acts">
+      <button class="btn primary" data-copy="${esc(n.setpos)}">Copiar</button>
+      ${saved ? `<button class="btn" data-del="${esc(n.key)}">Remover</button>` : `<button class="btn" data-save="${n.id}">Salvar</button><button class="btn" data-see="${n.id}">Ver</button>`}
+    </div>
+  </div>`;
+}
+function renderNades() {
+  const list = D.nades.filter(n => (D.who === 'all' || n.slot === D.slot) && (!D.type || n.type === D.type));
+  $('#nades-title').textContent = `${list.length} granada${list.length === 1 ? '' : 's'}`;
+  $('#nade-grid').innerHTML = list.map(n => nadeCard(n, false)).join('') || '<div class="howto">Nenhuma granada com esse filtro.</div>';
+}
+$('#nade-grid').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.copy) return copyText(b.dataset.copy);
+  const n = D.nades.find(x => x.id === +(b.dataset.save || b.dataset.see));
+  if (!n) return;
+  if (b.dataset.save) {
+    try { await api.libSave(n); toast('Salva na biblioteca.'); renderLib(); } catch (err) { fail(err); }
+  } else {
+    D.slot = n.slot; D.round = n.round;
+    $('#demo-player').value = n.slot; $('#demo-round').value = n.round;
+    await loadTimeline(); seekTick(n.tick - 64); renderNades();
+    $('main').scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+async function renderLib() {
+  try { D.lib = (await api.libList()) || []; } catch { D.lib = []; }
+  const byMap = {};
+  D.lib.forEach(n => (byMap[n.map] = byMap[n.map] || []).push(n));
+  $('#lib-grid').innerHTML = Object.keys(byMap).sort().map(m => `<div class="micro" style="grid-column:1/-1">${esc(m)}</div>` + byMap[m].map(n => nadeCard(n, true)).join('')).join('')
+    || '<div class="howto" style="grid-column:1/-1;border:0;padding:0">Nada salvo ainda. Clique em <b>Salvar</b> numa granada para guardar aqui.</div>';
+}
+$('#lib-grid').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.copy) return copyText(b.dataset.copy);
+  if (b.dataset.del) { try { await api.libDelete(b.dataset.del); renderLib(); } catch (err) { fail(err); } }
+});
+renderLib();
 
 // ---------- PRO Config (prévia) ----------
 const PROS = [
@@ -896,6 +1287,7 @@ function mockApi() {
   const st = {
     steam: true, cs2: true, cs2Running: false, videoFile: true, problem: '', session: '', sessionMsg: '',
     bench: { running: false, steps: [], message: '', summary: null }, last: null, notices: [], always: null,
+    demo: { state: '' },
     system: { cpu: 'AMD Ryzen 5 5600 6-Core Processor', gpu: 'NVIDIA GeForce RTX 3060 · driver 566.36', ram: '16 GB', os: 'Windows 11 Pro 24H2', power: 'Equilibrado', resolution: '1920×1080' },
   };
   const notify = (text, error = false) => st.notices.push({ text, error });
@@ -966,6 +1358,20 @@ function mockApi() {
       st.system.power = 'Desempenho Máximo';
       notify('Sempre ativo ligado. Abra o CS2 por onde quiser: Steam, FACEIT ou GC.');
     },
+    async demoOpen() {
+      let fx = null;
+      try { fx = await (await fetch('../../.toolchain/demo-fixture.json')).json(); } catch {}
+      if (!fx) { notify('(prévia) Sem demo de exemplo para simular.', true); return; }
+      st.demo = { state: 'loading', progress: 0, file: fx.file };
+      setTimeout(() => { st.demo.progress = .6; }, 400);
+      setTimeout(() => { st.demo = { state: 'ready', progress: 1, file: fx.file, map: fx.map, players: fx.players, rounds: fx.rounds }; st.fx = fx; }, 900);
+    },
+    async demoTimeline() { return st.fx.timeline; },
+    async demoNades() { return st.fx.nades; },
+    async copy(t) { try { await navigator.clipboard.writeText(t); } catch {} },
+    async libList() { return st.lib || []; },
+    async libSave(n) { st.lib = st.lib || []; if (st.lib.some(x => x.key === 'k' + n.id)) throw new Error('Essa granada já está na biblioteca.'); st.lib.push({ ...n, key: 'k' + n.id }); },
+    async libDelete(k) { st.lib = (st.lib || []).filter(x => x.key !== k); },
     async alwaysOff() { st.always = null; st.system.power = 'Equilibrado'; notify('Sempre ativo desligado. Windows e vídeo de volta ao normal.'); },
   };
 }

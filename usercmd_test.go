@@ -1,0 +1,58 @@
+package main
+
+import "testing"
+
+// Casos tirados dos testes do decodificador do demoparser (MIT).
+func TestUserCmdDeltaMergesFields(t *testing.T) {
+	bytes := []byte{
+		0x0a, 0x40, 0x10, 0xa5, 0x54, 0x1a, 0x06, 0x08, 0x90, 0x08, 0x10, 0x80, 0x08, 0x22, 0x0a, 0x0d, 0x87, 0x85, 0x29, 0x40, 0x15, 0x36, 0x07, 0xc7,
+		0x42, 0x35, 0x00, 0x00, 0x80, 0xbf, 0x50, 0xf8, 0xfb, 0xa7, 0xf7, 0x07, 0x58, 0x51, 0x60, 0x06, 0x92, 0x01, 0x17, 0x0f, 0x02, 0x14, 0x08, 0x80,
+		0x08, 0x10, 0x01, 0x1d, 0x00, 0x00, 0xd8, 0x3e, 0x45, 0x3c, 0x4e, 0x11, 0xbf, 0x4d, 0xf0, 0x6a, 0xd5, 0x40,
+	}
+	u := defaultUserCmd()
+	u.Fwd, u.Roll = 0.75, 17
+	if !u.applyDelta(bytes) {
+		t.Fatal("delta rejected")
+	}
+	if u.Buttons[0] != 0x410 || u.Buttons[1] != 0x400 {
+		t.Fatalf("buttons = %#x %#x", u.Buttons[0], u.Buttons[1])
+	}
+	if u.Fwd != 0.75 || u.Left != -1 || u.Roll != 17 {
+		t.Fatalf("fwd=%v left=%v roll=%v", u.Fwd, u.Left, u.Roll)
+	}
+}
+
+func TestUserCmdNestedResetKeepsOtherFields(t *testing.T) {
+	bytes := []byte{0x0a, 0x12, 0x10, 0xa6, 0x54, 0x1a, 0x01, 0x17, 0x50, 0xed, 0xf1, 0xc9, 0xdd, 0x03, 0x97, 0x01, 0xa8, 0x01, 0x80, 0x01}
+	u := defaultUserCmd()
+	u.Fwd = 1
+	u.Buttons = [3]uint64{1, 2, 3}
+	if !u.applyDelta(bytes) {
+		t.Fatal("delta rejected")
+	}
+	if u.Fwd != 1 || u.Buttons != [3]uint64{1, 0, 3} {
+		t.Fatalf("fwd=%v buttons=%v", u.Fwd, u.Buttons)
+	}
+}
+
+func TestUserCmdResetUsesDefaultHandle(t *testing.T) {
+	u := defaultUserCmd()
+	u.PawnHandle = 123
+	if !u.applyDelta([]byte{0x37, 0x0a, 0x01, 0x77}) {
+		t.Fatal("delta rejected")
+	}
+	if u.PawnHandle != 0x00ffffff {
+		t.Fatalf("handle = %#x", u.PawnHandle)
+	}
+}
+
+func TestUserCmdBrokenDeltaKeepsState(t *testing.T) {
+	u := defaultUserCmd()
+	u.Buttons[0] = btnForward
+	if u.applyDelta([]byte{0x0a, 0x05, 0x1a}) {
+		t.Fatal("broken delta accepted")
+	}
+	if u.Buttons[0] != btnForward {
+		t.Fatal("state changed on broken delta")
+	}
+}

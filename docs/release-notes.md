@@ -6,6 +6,12 @@
 
 Para o benchmark, inscreva-se antes no mapa [CS2 FPS BENCHMARK DUST2](https://steamcommunity.com/sharedfiles/filedetails/?id=3240880604) e abra o CS2 uma vez para ele baixar.
 
+## Novidades da v0.4.0
+
+- **Estudo de demo** (aba nova): abra uma demo (.dem, .dem.zst, .dem.gz) e veja, tick a tick, as teclas de qualquer jogador (W, A, S, D, Walk, Duck, Jump, M1, M2), a velocidade e se a arma estava precisa em cada tiro. Gráfico do round com os tiros marcados, controles de ±2/5/10 s, tick a tick, ¼×, ½× e 1×, e as setas do teclado.
+- **Granadas da demo**: cada granada com tipo, round e como foi jogada (pulo, correndo, andando, agachado, clique direito), e o comando `setpos`/`setang` para treinar no mapa. Botão **Copiar posição** para qualquer momento da demo.
+- **Biblioteca**: salve as granadas que quiser treinar; ficam separadas por mapa.
+
 ## Novidades da v0.3.1
 
 - Benchmark: tira a tentativa com `-insecure`, porque nesse modo o CS2 não abre mapas da Oficina. Se o console do CS2 não abrir, os próximos testes vão direto para o modo manual.

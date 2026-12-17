@@ -40,6 +40,7 @@ type Status struct {
 	System     SystemInfo    `json:"system"`
 	Notices    []Notice      `json:"notices"`
 	Always     *AlwaysInfo   `json:"always"`
+	Demo       DemoStatus    `json:"demo"`
 }
 
 // AlwaysInfo descreve o modo "Sempre ativo" ligado.
@@ -59,6 +60,9 @@ type App struct {
 	last        *BenchSummary
 	notices     []Notice
 	always      *AlwaysInfo
+	demo        *demoData
+	demoStatus  DemoStatus
+	hwnd        uintptr // janela do app (dono das janelas "Abrir" e da área de transferência)
 	ctx         context.Context
 	stop        context.CancelFunc // cancela tudo quando a janela fecha
 	benchCancel context.CancelFunc
@@ -153,7 +157,7 @@ func (a *App) Status() Status {
 	s := Status{
 		Steam: a.env.SteamExe != "", CS2: a.env.CS2Exe != "", CS2Running: running, VideoFile: a.env.VideoFile != "",
 		Problem: a.envProblem, Session: a.session, SessionMsg: a.sessionMsg,
-		Bench: a.bench, Last: a.last, System: a.sys, Notices: a.notices, Always: a.always,
+		Bench: a.bench, Last: a.last, System: a.sys, Notices: a.notices, Always: a.always, Demo: a.demoStatus,
 	}
 	s.Bench.Steps = append([]BenchStep(nil), a.bench.Steps...)
 	a.notices = nil

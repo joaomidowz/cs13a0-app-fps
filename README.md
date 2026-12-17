@@ -35,6 +35,8 @@ Dá para escolher um perfil pronto (Equilibrado, Desempenho, Competitivo) ou lig
 
 **Benchmark**: mede de verdade quanto os ajustes rendem no seu PC. O app roda o mapa [CS2 FPS BENCHMARK DUST2](https://steamcommunity.com/sharedfiles/filedetails/?id=3240880604) em 3 cenários (do jeito que está, com o boost, e com o boost + vídeo competitivo) e compara a média de FPS e o 1% low. Ele abre o CS2, entra no mapa e fecha o jogo sozinho. O relatório fica em `Documentos\CS13A0 Client`.
 
+**Estudo de demo**: abra uma demo (.dem, .dem.zst ou .dem.gz) e veja, tick a tick, as teclas de qualquer jogador (W, A, S, D, Walk, Duck, Jump e os botões do mouse), a velocidade e se a arma estava precisa em cada tiro, como nos vídeos de análise de movimentação. Cada granada da demo vira um comando `setpos`/`setang` para treinar no mapa, e as que você salvar ficam na **Biblioteca**, por mapa. Ler a demo não toca no jogo.
+
 **Em breve**: PRO Config (mira, sensibilidade e vídeo dos pros) e Clips (replay instantâneo e corte automático de jogadas).
 
 ## Como usar
@@ -98,6 +100,7 @@ git push origin v0.3.0
 
 ## Créditos
 
+- Leitura das demos com [demoinfocs-golang](https://github.com/markus-wa/demoinfocs-golang); decodificação das teclas portada do [demoparser](https://github.com/LaihoE/demoparser) (MIT).
 - Mapa [CS2 FPS BENCHMARK DUST2](https://steamcommunity.com/sharedfiles/filedetails/?id=3240880604), da Oficina da Steam.
 - [go-webview2](https://github.com/jchv/go-webview2), [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) e [rsrc](https://github.com/akavel/rsrc).
 - Identidade visual do cs13a0.

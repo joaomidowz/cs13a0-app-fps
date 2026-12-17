@@ -49,6 +49,7 @@ func main() {
 		return
 	}
 	defer w.Destroy()
+	app.hwnd = uintptr(w.Window())
 
 	minW, minH := windowSize(1000, 640)
 	w.SetSize(int(minW), int(minH), webview2.HintMin)
@@ -63,6 +64,13 @@ func main() {
 		"app_openLogs":     app.OpenLogs,
 		"app_alwaysOn":     app.ActivateAlways,
 		"app_alwaysOff":    app.DeactivateAlways,
+		"app_demoOpen":     app.DemoOpen,
+		"app_demoTimeline": app.DemoTimeline,
+		"app_demoNades":    app.DemoNades,
+		"app_copy":         app.Copy,
+		"app_libList":      app.LibraryList,
+		"app_libSave":      app.LibrarySave,
+		"app_libDelete":    app.LibraryDelete,
 	}
 	for name, fn := range bindings {
 		if err := w.Bind(name, fn); err != nil {
