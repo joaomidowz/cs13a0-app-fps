@@ -48,7 +48,7 @@ Dá para escolher um perfil pronto (Equilibrado, Desempenho, Competitivo) ou lig
 
 O app não injeta nada no CS2, não lê e não altera a memória do jogo. Ele só usa recursos oficiais:
 
-- opções de inicialização da Steam (`+fps_max`; no benchmark offline também `-condebug`, `-netconport` e, se precisar, `-insecure`);
+- opções de inicialização da Steam (`+fps_max`; no benchmark offline também `-condebug` e `-netconport`);
 - configurações do Windows da sua própria conta (não pede administrador);
 - o arquivo de vídeo do CS2 (`cs2_video.txt`), com backup antes de qualquer mudança.
 
@@ -56,7 +56,7 @@ O app não injeta nada no CS2, não lê e não altera a memória do jogo. Ele s�
 
 Use o modo **Sempre ativo**. Nele o app não toca no jogo: nada de prioridade alta, nada de opções de inicialização e nenhum acesso ao processo do CS2. Ficam só as configurações do Windows da sua conta (plano de energia, Game Bar, GPU preferida) e o arquivo de vídeo do CS2, que o próprio jogo grava. Ligue o modo com o CS2 fechado e depois abra o anti-cheat e o jogo normalmente.
 
-Não rode o **benchmark** com o anti-cheat da FACEIT ou da GC aberto: ele é offline e usa a porta de console do jogo (e, se precisar, o modo `-insecure`, que desliga o VAC só naquela abertura).
+Não rode o **benchmark** com o anti-cheat da FACEIT ou da GC aberto: ele é offline e usa a porta de console do jogo.
 
 ## O que muda no PC e como volta
 

@@ -406,31 +406,15 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 		return 0, 0, fmt.Errorf("não deu para reservar a porta do console: %w", err)
 	}
 
-	var p *proc
-	var avg, p1 float64
-	var ok bool
-	var runErr error
-	for attempt := 0; ; attempt++ {
-		mode := consoleMode()
-		if p, err = a.launchBenchGame(ctx, env, benchArgs(port, mode), note); err != nil {
-			return 0, 0, err
-		}
-		if sc.Boost {
-			_ = p.setHighPriority()
-		}
-		avg, p1, ok, runErr = a.driveBenchmark(ctx, env, p, port, mode, note)
-		if !errors.Is(runErr, errNoConsolePort) || attempt > 0 {
-			break
-		}
-		// O CS2 não abriu a porta do console. Reabre em modo offline (-insecure), que é como os
-		// programas que usam essa porta abrem o jogo. Sem VAC nesta abertura, o que não faz falta
-		// num mapa offline; a próxima vez que o CS2 abrir normal, está tudo como antes.
-		setConsoleMode("insecure")
-		note("O CS2 não abriu o console. Reabrindo em modo offline (-insecure)…")
-		p.stop(0)
-		p.close()
-		time.Sleep(5 * time.Second)
+	mode := consoleMode()
+	p, err := a.launchBenchGame(ctx, env, benchArgs(port), note)
+	if err != nil {
+		return 0, 0, err
 	}
+	if sc.Boost {
+		_ = p.setHighPriority()
+	}
+	avg, p1, ok, runErr := a.driveBenchmark(ctx, env, p, port, mode, note)
 
 	note("Fechando o CS2…")
 	p.stop(15 * time.Second)
@@ -459,27 +443,22 @@ func (a *App) benchOne(ctx context.Context, env gameEnv, sc scenario, note func(
 // benchArgs monta as opções do CS2 para o benchmark. -netconport abre o console do jogo numa porta
 // local, por onde o app manda o comando do mapa e lê o resultado; -condebug grava o mesmo console
 // em arquivo (reserva para o modo manual).
-func benchArgs(port int, mode string) []string {
-	args := []string{"-condebug", "-netconport", strconv.Itoa(port), "+fps_max", "0"}
-	if mode == "insecure" {
-		args = append(args, "-insecure")
-	}
-	return args
+func benchArgs(port int) []string {
+	return []string{"-condebug", "-netconport", strconv.Itoa(port), "+fps_max", "0"}
 }
 
 // consoleMode lembra o que funcionou para abrir o console do CS2 neste PC: "" (normal),
-// "insecure" (só com -insecure) ou "off" (não abriu: vai direto para o modo manual).
+// ou "off" (não abriu: vai direto para o modo manual). Não usa -insecure: nele o CS2 não abre
+// mapas da Oficina.
 func consoleMode() string {
-	b, _ := os.ReadFile(filepath.Join(appDataDir(), "console-mode-v3.txt"))
+	b, _ := os.ReadFile(filepath.Join(appDataDir(), "console-mode-v4.txt"))
 	return strings.TrimSpace(string(b))
 }
 
 func setConsoleMode(mode string) {
 	log.Printf("modo do console do CS2: %q", mode)
-	_ = os.WriteFile(filepath.Join(appDataDir(), "console-mode-v3.txt"), []byte(mode), 0o644)
+	_ = os.WriteFile(filepath.Join(appDataDir(), "console-mode-v4.txt"), []byte(mode), 0o644)
 }
-
-var errNoConsolePort = errors.New("o CS2 não abriu a porta do console")
 
 // launchBenchGame abre o CS2 pela Steam com as opções e confere se elas chegaram; se a Steam não
 // repassou, fecha e reabre direto pelo executável do jogo.
@@ -570,10 +549,8 @@ func (a *App) driveBenchmark(ctx context.Context, env gameEnv, p *proc, port int
 		}
 		log.Printf("console do CS2 pela porta %d (modo %q, porta vista: %v): %v", port, mode, sawPort, err)
 		switch {
-		case !sawPort && mode == "":
-			return 0, 0, false, errNoConsolePort // quem chamou reabre com -insecure
 		case !sawPort:
-			setConsoleMode("off") // nem com -insecure: próximos testes vão direto para o manual
+			setConsoleMode("off") // o CS2 não abriu a porta: próximos testes vão direto para o manual
 		default:
 			note("O Windows bloqueou a conexão com o CS2 (firewall?).")
 		}
